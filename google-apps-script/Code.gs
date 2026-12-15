@@ -3,10 +3,11 @@
  *
  * Fonctionnalités :
  * - Initialisation automatique des 4 onglets (Commandes, Invités, Config, Cuisine)
- * - Vérification tolérante aux fautes de frappe sur la liste des invités (Levenshtein + ordre libre)
+ * - Détection automatique des colonnes Excel dans Invités (Nom + Prénom séparés ou colonne unique)
+ * - Vérification tolérante aux fautes (Damerau-Levenshtein + ordre libre) avec désambiguïsation "Qui êtes-vous ?"
+ * - Gestion universelle des homonymes 100 % identiques par allocation de slots par clientId
  * - Enchaînement storyboardé (Étape 1 Entrée -> Cooldown -> Étape 2 Plat + Accompagnement)
- * - Cooldown serveur par invité officiel + verrouillage LockService contre les doublons
- * - Accès caché Admin via clé secrète stockée dans PropertiesService (sans cooldown + gestion à chaud)
+ * - Verrouillage LockService contre les doublons + accès caché Admin via PropertiesService
  */
 
 const MENU_ENTREE = 'Jardin des tropiques (Crudités)';
@@ -45,20 +46,25 @@ function setupSheet() {
   // 1. Onglet Commandes
   let cmdSheet = ss.getSheetByName('Commandes');
   if (!cmdSheet) cmdSheet = ss.insertSheet('Commandes');
+  const cmdHeaders = [
+    'Date / Heure',
+    'Table',
+    'Invité',
+    'Étape',
+    'Plat',
+    'Accompagnement',
+    'Statut',
+    'Source',
+    'SlotID',
+    'ClientID'
+  ];
   if (cmdSheet.getLastRow() === 0) {
-    cmdSheet.appendRow([
-      'Date / Heure',
-      'Table',
-      'Invité',
-      'Étape',
-      'Plat',
-      'Accompagnement',
-      'Statut',
-      'Source'
-    ]);
+    cmdSheet.appendRow(cmdHeaders);
+  } else {
+    cmdSheet.getRange(1, 1, 1, cmdHeaders.length).setValues([cmdHeaders]);
   }
   cmdSheet.setFrozenRows(1);
-  cmdSheet.getRange(1, 1, 1, 8)
+  cmdSheet.getRange(1, 1, 1, cmdHeaders.length)
     .setBackground('#1c1917')
     .setFontColor('#ffffff')
     .setFontWeight('bold');
@@ -69,14 +75,15 @@ function setupSheet() {
     .build();
   cmdSheet.getRange(2, 7, 500, 1).setDataValidation(statusRule);
 
-  // 2. Onglet Invités
+  // 2. Onglet Invités (compatible import Excel Nom / Prénom ou Nom complet)
   let guestSheet = ss.getSheetByName('Invités');
   if (!guestSheet) guestSheet = ss.insertSheet('Invités');
   if (guestSheet.getLastRow() === 0) {
-    guestSheet.appendRow(['Nom complet']);
+    guestSheet.appendRow(['Prénom', 'Nom']);
   }
   guestSheet.setFrozenRows(1);
-  guestSheet.getRange(1, 1, 1, 1)
+  const gCols = Math.max(1, guestSheet.getLastColumn());
+  guestSheet.getRange(1, 1, 1, gCols)
     .setBackground('#1c1917')
     .setFontColor('#ffffff')
     .setFontWeight('bold');
@@ -115,7 +122,6 @@ function setupSheet() {
     const row = i + 2;
     const isSide = i >= 3;
     const col = isSide ? 'F' : 'E';
-    // Normalise apostrophes en vérifiant les deux variantes ou exact
     kitSheet.getRange(row, 1).setValue(label);
     kitSheet.getRange(row, 2).setFormula(
       `=COUNTIFS(Commandes!${col}:${col}, A${row}, Commandes!G:G, "<>Servi")`
@@ -135,6 +141,16 @@ function jsonOut_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function normStr_(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’\-_.,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function readConfig_(ss) {
@@ -178,23 +194,83 @@ function writeConfig_(ss, patch) {
   range.setValues(rows);
 }
 
-function readGuests_(ss) {
-  const sheet = ss.getSheetByName('Invités');
-  if (!sheet || sheet.getLastRow() < 2) return [];
-  return sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
-    .getValues()
-    .map(r => String(r[0] || '').trim())
-    .filter(Boolean);
+/**
+ * Détecte automatiquement les colonnes Nom / Prénom dans l'onglet Invités,
+ * même après un import Excel contenant d'autres colonnes (Téléphone, Table, etc.).
+ */
+function detectGuestColumns_(headers) {
+  const normHeaders = headers.map(h => normStr_(h));
+  let nomCol = -1;
+  let prenomCol = -1;
+  let fullCol = -1;
+
+  normHeaders.forEach((h, idx) => {
+    if (!h) return;
+    if (prenomCol < 0 && /^(prenom|prenoms|first name|firstname|given name)$/.test(h)) {
+      prenomCol = idx;
+      return;
+    }
+    if (nomCol < 0 && /^(nom|noms|nom de famille|last name|lastname|surname|family name)$/.test(h)) {
+      nomCol = idx;
+      return;
+    }
+    if (fullCol < 0 && /^(nom complet|fullname|full name|invite|invites|guest|name)$/.test(h)) {
+      fullCol = idx;
+    }
+  });
+
+  if (nomCol >= 0 && prenomCol >= 0) {
+    return { mode: 'split', nomCol, prenomCol, width: headers.length };
+  }
+  const col = fullCol >= 0 ? fullCol : (nomCol >= 0 ? nomCol : (prenomCol >= 0 ? prenomCol : 0));
+  return { mode: 'single', col, width: headers.length };
 }
 
-function normStr_(s) {
-  return String(s || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/['’\-_.,]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+function parseGuestMatrix_(matrix) {
+  if (!matrix || matrix.length === 0) return { schema: { mode: 'single', col: 0, width: 1 }, records: [] };
+  const headers = matrix[0] || [];
+  const schema = detectGuestColumns_(headers);
+  const records = [];
+
+  // Si la ligne 1 ne ressemble pas à un en-tête (ex. liste collée sans titre), inclure aussi la ligne 1
+  const h0 = normStr_(headers[0] || '');
+  const looksLikeHeader = schema.mode === 'split' ||
+    /^(nom|noms|prenom|prenoms|nom complet|fullname|full name|invite|invites|guest|name|first name|last name)$/.test(h0);
+  const startIdx = looksLikeHeader ? 1 : 0;
+
+  for (let i = startIdx; i < matrix.length; i++) {
+    const row = matrix[i];
+    let display = '';
+    if (schema.mode === 'split') {
+      const p = String(row[schema.prenomCol] || '').trim();
+      const n = String(row[schema.nomCol] || '').trim();
+      display = [p, n].filter(Boolean).join(' ');
+    } else {
+      display = String(row[schema.col] || '').trim();
+    }
+    if (!display) continue;
+    records.push({
+      rowId: 'G-' + (i + 1),
+      rowNum: i + 1,
+      display
+    });
+  }
+  return { schema, records };
+}
+
+function readGuestRecords_(ss) {
+  const sheet = ss.getSheetByName('Invités');
+  if (!sheet || sheet.getLastRow() < 1) {
+    return { schema: { mode: 'split', prenomCol: 0, nomCol: 1, width: 2 }, records: [] };
+  }
+  const lastRow = sheet.getLastRow();
+  const lastCol = Math.max(1, sheet.getLastColumn());
+  const matrix = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  return parseGuestMatrix_(matrix);
+}
+
+function readGuests_(ss) {
+  return readGuestRecords_(ss).records.map(r => r.display);
 }
 
 function levenshtein_(a, b) {
@@ -227,48 +303,66 @@ function tokenDist_(a, b) {
 }
 
 /**
- * Compare le nom saisi contre la liste d'invités avec tolérance aux fautes et ordre libre.
+ * Matching universel sur la liste d'invités :
+ * - Tolère fautes de frappe, inversions de lettres et ordre Nom/Prénom inversé
+ * - Refuse de deviner sur un seul mot ou entre plusieurs personnes proches -> renvoie CHOOSE_GUEST (2..5 candidats)
+ * - Regroupe les vrais homonymes 100 % identiques pour allocation par slots
  */
-function matchGuest_(inputName, guests) {
+function matchGuest_(inputName, guestRecords) {
   const normIn = normStr_(inputName);
   if (!normIn || normIn.length < 2) {
     return { matched: false, message: 'Indiquez votre Prénom et Nom.' };
   }
-  const inTokens = normIn.split(' ').filter(t => t.length >= 2);
+  const inTokens = normIn.split(' ').filter(Boolean);
   if (!inTokens.length) {
-    return { matched: false, message: 'Indiquez votre Prénom et Nom complet.' };
+    return { matched: false, message: 'Indiquez votre Prénom et Nom.' };
   }
 
-  // Correspondance exacte d'abord (même après normalisation)
-  for (const g of guests) {
-    if (normStr_(g) === normIn) {
-      return { matched: true, canonical: g, score: 0 };
+  // Regrouper par nom normalisé pour gérer les vrais homonymes 100 % identiques
+  const groupsMap = {};
+  for (const rec of guestRecords) {
+    const key = normStr_(rec.display);
+    if (!key) continue;
+    if (!groupsMap[key]) {
+      groupsMap[key] = {
+        display: rec.display,
+        normKey: key,
+        tokens: key.split(' ').filter(Boolean),
+        records: []
+      };
     }
+    groupsMap[key].records.push(rec);
   }
+  const groups = Object.values(groupsMap);
 
   const hits = [];
-  for (const g of guests) {
-    const gTokens = normStr_(g).split(' ').filter(t => t.length >= 2);
-    if (!gTokens.length) continue;
+  for (const grp of groups) {
+    const gt = grp.tokens;
+    if (!gt.length) continue;
 
-    // Si l'invité saisi n'a qu'un seul mot mais l'invité officiel a Prénom + Nom,
-    // on tolère seulement s'il n'y a aucune ambiguïté
-    if (inTokens.length === 1 && gTokens.length > 1) {
+    // Cas 1 : saisie d'un seul mot (ex: "Koné" ou "Daniel")
+    if (inTokens.length === 1) {
+      if (gt.length === 1 && grp.normKey === normIn) {
+        hits.push({ grp, score: 0, exact: true, singleWordOnMulti: false });
+        continue;
+      }
       let bestSingle = Infinity;
-      for (const gt of gTokens) bestSingle = Math.min(bestSingle, tokenDist_(inTokens[0], gt));
-      if (bestSingle <= 1) hits.push({ canonical: g, score: bestSingle + 0.5, partial: true });
+      for (const t of gt) bestSingle = Math.min(bestSingle, tokenDist_(inTokens[0], t));
+      if (bestSingle < Infinity) {
+        hits.push({ grp, score: bestSingle + 0.5, exact: false, singleWordOnMulti: gt.length > 1 });
+      }
       continue;
     }
 
-    // Matching glouton mot-à-mot (ordre libre : "Nom Prénom" == "Prénom Nom")
-    const used = new Array(gTokens.length).fill(false);
+    // Cas 2 : saisie multi-mots (Prénom + Nom ou inverse)
+    const used = new Array(gt.length).fill(false);
     let totalDist = 0;
     let matchedCount = 0;
     for (const it of inTokens) {
       let bestIdx = -1, bestD = Infinity;
-      for (let j = 0; j < gTokens.length; j++) {
+      for (let j = 0; j < gt.length; j++) {
         if (used[j]) continue;
-        const d = tokenDist_(it, gTokens[j]);
+        const d = tokenDist_(it, gt[j]);
         if (d < bestD) { bestD = d; bestIdx = j; }
       }
       if (bestIdx !== -1) {
@@ -278,9 +372,10 @@ function matchGuest_(inputName, guests) {
       }
     }
 
-    const needed = Math.min(inTokens.length, gTokens.length);
+    const needed = Math.min(inTokens.length, gt.length);
     if (matchedCount >= needed && totalDist <= 3) {
-      hits.push({ canonical: g, score: totalDist, partial: false });
+      const fullExact = (totalDist === 0 && inTokens.length === gt.length);
+      hits.push({ grp, score: totalDist, exact: fullExact, singleWordOnMulti: false });
     }
   }
 
@@ -291,35 +386,132 @@ function matchGuest_(inputName, guests) {
     };
   }
 
-  hits.sort((a, b) => a.score - b.score);
-  const best = hits[0];
-  const tied = hits.filter(h => h.score === best.score && h.canonical !== best.canonical);
-  if (tied.length > 0 || best.partial && hits.length > 1) {
+  // Si correspondance exacte unique sur saisie multi-mots, valider directement
+  const exactHits = hits.filter(h => h.exact);
+  if (exactHits.length === 1) {
     return {
-      matched: false,
-      message: 'Plusieurs invités correspondent. Précisez votre Prénom et votre Nom complet.'
+      matched: true,
+      canonical: exactHits[0].grp.display,
+      records: exactHits[0].grp.records
     };
   }
-  return { matched: true, canonical: best.canonical, score: best.score };
+
+  hits.sort((a, b) => a.score - b.score);
+
+  // Saisie d'un seul mot sur invité(s) multi-mots -> demander confirmation "Qui êtes-vous ?"
+  if (inTokens.length === 1) {
+    if (hits.length > 5) {
+      return {
+        matched: false,
+        message: 'Plusieurs invités correspondent. Précisez votre Prénom et votre Nom.'
+      };
+    }
+    return {
+      matched: false,
+      code: 'CHOOSE_GUEST',
+      candidates: hits.map(h => h.grp.display),
+      message: 'Qui êtes-vous ? Sélectionnez votre nom :'
+    };
+  }
+
+  // Saisie multi-mots avec 1 seule correspondance floue -> valider directement
+  if (hits.length === 1) {
+    return {
+      matched: true,
+      canonical: hits[0].grp.display,
+      records: hits[0].grp.records
+    };
+  }
+
+  // Plusieurs candidats proches (2..5) -> demander confirmation explicite
+  if (hits.length <= 5) {
+    return {
+      matched: false,
+      code: 'CHOOSE_GUEST',
+      candidates: hits.map(h => h.grp.display),
+      message: 'Qui êtes-vous ? Sélectionnez votre nom :'
+    };
+  }
+
+  const bestScore = hits[0].score;
+  const close = hits.filter(h => h.score <= bestScore + 1);
+  if (close.length >= 2 && close.length <= 5) {
+    return {
+      matched: false,
+      code: 'CHOOSE_GUEST',
+      candidates: close.map(h => h.grp.display),
+      message: 'Qui êtes-vous ? Sélectionnez votre nom :'
+    };
+  }
+
+  return {
+    matched: false,
+    message: 'Plusieurs invités correspondent. Précisez votre Prénom et votre Nom complet.'
+  };
 }
 
-function getGuestHistory_(cmdSheet, canonicalGuest) {
+/**
+ * Résout quel slot (ligne de Invités) utiliser pour cet invité & appareil.
+ * Permet à N vrais homonymes 100 % identiques de commander chacun avec leur propre cooldown.
+ */
+function resolveGuestSlot_(cmdSheet, canonicalGuest, matchingRecords, clientId, cooldownMs) {
   const normTarget = normStr_(canonicalGuest);
-  const lastRow = cmdSheet.getLastRow();
-  let lastOrderAt = 0;
-  let hasEntree = false;
-  if (lastRow < 2) return { lastOrderAt, hasEntree };
+  const slotMap = {};
+  for (const rec of matchingRecords) {
+    slotMap[rec.rowId] = { slotId: rec.rowId, clientId: '', lastOrderAt: 0, hasEntree: false };
+  }
 
-  const rows = cmdSheet.getRange(2, 1, lastRow - 1, 8).getValues();
-  for (let i = 0; i < rows.length; i++) {
-    const [ts, , guest, step, , , , source] = rows[i];
-    if (normStr_(guest) !== normTarget) continue;
-    if (String(step || '').indexOf('1') === 0) hasEntree = true;
-    if (source !== 'ADMIN' && ts instanceof Date) {
-      lastOrderAt = Math.max(lastOrderAt, ts.getTime());
+  const lastRow = cmdSheet.getLastRow();
+  if (lastRow >= 2) {
+    const numCols = Math.max(8, cmdSheet.getLastColumn());
+    const rows = cmdSheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const ts = rows[i][0];
+      const guest = rows[i][2];
+      const step = rows[i][3];
+      const source = rows[i][7];
+      const rSlot = numCols >= 9 ? String(rows[i][8] || '').trim() : '';
+      const rClient = numCols >= 10 ? String(rows[i][9] || '').trim() : '';
+
+      if (source === 'ADMIN') continue;
+      if (normStr_(guest) !== normTarget) continue;
+
+      const targetSlotId = (rSlot && slotMap[rSlot]) ? rSlot : matchingRecords[0].rowId;
+      const s = slotMap[targetSlotId];
+      if (!s) continue;
+      if (rClient) s.clientId = rClient;
+      if (String(step || '').indexOf('1') === 0) s.hasEntree = true;
+      if (ts && typeof ts.getTime === 'function') s.lastOrderAt = Math.max(s.lastOrderAt, ts.getTime());
     }
   }
-  return { lastOrderAt, hasEntree };
+
+  const slots = Object.values(slotMap);
+
+  // 1. Ce clientId a déjà un slot attribué
+  if (clientId) {
+    const owned = slots.find(s => s.clientId === clientId);
+    if (owned) return { slot: owned };
+  }
+
+  // 2. Un slot libre existe (autre homonyme pas encore passé)
+  const free = slots.find(s => !s.clientId && s.lastOrderAt === 0);
+  if (free) return { slot: free };
+
+  // 3. Tous les slots sont déjà réclamés : vérifier si le moins récent a expiré son cooldown
+  const now = Date.now();
+  const expired = slots
+    .filter(s => cooldownMs <= 0 || (now - s.lastOrderAt) >= cooldownMs)
+    .sort((a, b) => a.lastOrderAt - b.lastOrderAt);
+  if (expired.length > 0) {
+    return { slot: expired[0] };
+  }
+
+  // 4. Tous les slots d'homonymes sont actuellement en cooldown
+  const minRemainingMs = Math.min(...slots.map(s => Math.max(0, cooldownMs - (now - s.lastOrderAt))));
+  return {
+    slot: null,
+    remainingSec: Math.ceil(minRemainingMs / 1000)
+  };
 }
 
 function doGet(e) {
@@ -368,9 +560,21 @@ function doPost(e) {
       const name = String(body.name || '').trim();
       if (name.length < 2) return jsonOut_({ ok: false, message: 'Nom trop court.' });
       const sheet = ss.getSheetByName('Invités');
-      const existing = readGuests_(ss);
-      if (!existing.some(g => normStr_(g) === normStr_(name))) {
-        sheet.appendRow([name]);
+      const { schema, records } = readGuestRecords_(ss);
+      if (!records.some(r => normStr_(r.display) === normStr_(name))) {
+        if (schema.mode === 'split') {
+          const row = new Array(Math.max(schema.width, schema.nomCol + 1, schema.prenomCol + 1)).fill('');
+          const parts = name.split(/\s+/);
+          const prenom = parts.length > 1 ? parts.slice(0, -1).join(' ') : name;
+          const nom = parts.length > 1 ? parts[parts.length - 1] : '';
+          row[schema.prenomCol] = prenom;
+          row[schema.nomCol] = nom;
+          sheet.appendRow(row);
+        } else {
+          const row = new Array(Math.max(schema.width, schema.col + 1)).fill('');
+          row[schema.col] = name;
+          sheet.appendRow(row);
+        }
       }
       return jsonOut_({ ok: true, guests: readGuests_(ss) });
     }
@@ -379,16 +583,9 @@ function doPost(e) {
       if (!isAdmin) return jsonOut_({ ok: false, message: 'Accès non autorisé.' });
       const target = normStr_(body.name || '');
       const sheet = ss.getSheetByName('Invités');
-      const last = sheet.getLastRow();
-      if (last >= 2) {
-        const vals = sheet.getRange(2, 1, last - 1, 1).getValues();
-        for (let i = vals.length - 1; i >= 0; i--) {
-          if (normStr_(vals[i][0]) === target) {
-            sheet.deleteRow(i + 2);
-            break;
-          }
-        }
-      }
+      const { records } = readGuestRecords_(ss);
+      const found = records.find(r => normStr_(r.display) === target);
+      if (found) sheet.deleteRow(found.rowNum);
       return jsonOut_({ ok: true, guests: readGuests_(ss) });
     }
 
@@ -400,6 +597,7 @@ function doPost(e) {
     const step = Number(body.step);
     const table = String(body.table || '').trim();
     const rawGuest = String(body.guest || '').trim();
+    const clientId = String(body.clientId || '').trim().slice(0, 64);
     const plat = String(body.plat || '').trim();
     const acc = String(body.accompagnement || '').trim();
 
@@ -418,46 +616,68 @@ function doPost(e) {
       return jsonOut_({ ok: false, message: 'Étape de commande invalide.' });
     }
 
-    // Normalisation apostrophes pour uniformiser Cuisine!COUNTIF
     const cleanPlat = plat.replace(/’/g, "'");
     const cleanAcc = step === 2 ? acc.replace(/’/g, "'") : '—';
 
     let canonicalGuest = rawGuest;
+    let matchingRecords = [{ rowId: 'FREE-' + normStr_(rawGuest), display: rawGuest }];
+
     if (!isAdmin && cfg.verifInvites) {
-      const guests = readGuests_(ss);
-      if (!guests.length) {
+      const { records } = readGuestRecords_(ss);
+      if (!records.length) {
         return jsonOut_({
           ok: false,
           field: 'guest',
           message: "La liste des invités n'est pas encore configurée dans Google Sheets."
         });
       }
-      const match = matchGuest_(rawGuest, guests);
+      const match = matchGuest_(rawGuest, records);
       if (!match.matched) {
+        if (match.code === 'CHOOSE_GUEST') {
+          return jsonOut_({
+            ok: false,
+            code: 'CHOOSE_GUEST',
+            field: 'guest',
+            candidates: match.candidates,
+            message: match.message
+          });
+        }
         return jsonOut_({ ok: false, field: 'guest', message: match.message });
       }
       canonicalGuest = match.canonical;
+      matchingRecords = match.records;
     }
 
     const cmdSheet = ss.getSheetByName('Commandes');
+    const cooldownMs = (cfg.cooldownActif && cfg.cooldownMin > 0) ? cfg.cooldownMin * 60 * 1000 : 0;
+    let slotId = 'ADMIN';
+
     if (!isAdmin) {
-      const hist = getGuestHistory_(cmdSheet, canonicalGuest);
-      if (step === 2 && !hist.hasEntree) {
+      const slotRes = resolveGuestSlot_(cmdSheet, canonicalGuest, matchingRecords, clientId, cooldownMs);
+      if (!slotRes.slot) {
+        return jsonOut_({
+          ok: false,
+          code: 'COOLDOWN',
+          remainingSec: slotRes.remainingSec,
+          message: 'Patientez encore avant votre prochaine commande.'
+        });
+      }
+      slotId = slotRes.slot.slotId;
+
+      if (step === 2 && !slotRes.slot.hasEntree) {
         return jsonOut_({
           ok: false,
           code: 'NEED_ENTREE',
           message: "Essayez de commencer par l'entrée d'abord."
         });
       }
-      if (cfg.cooldownActif && cfg.cooldownMin > 0 && hist.lastOrderAt > 0) {
-        const cooldownMs = cfg.cooldownMin * 60 * 1000;
-        const elapsed = Date.now() - hist.lastOrderAt;
+      if (cooldownMs > 0 && slotRes.slot.lastOrderAt > 0) {
+        const elapsed = Date.now() - slotRes.slot.lastOrderAt;
         if (elapsed < cooldownMs) {
-          const remainingSec = Math.ceil((cooldownMs - elapsed) / 1000);
           return jsonOut_({
             ok: false,
             code: 'COOLDOWN',
-            remainingSec,
+            remainingSec: Math.ceil((cooldownMs - elapsed) / 1000),
             message: 'Patientez encore avant votre prochaine commande.'
           });
         }
@@ -473,7 +693,9 @@ function doPost(e) {
       cleanPlat,
       cleanAcc,
       'En attente',
-      isAdmin ? 'ADMIN' : 'INVITE'
+      isAdmin ? 'ADMIN' : 'INVITE',
+      slotId,
+      isAdmin ? '' : clientId
     ]);
 
     return jsonOut_({

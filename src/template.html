@@ -499,6 +499,38 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
 
 .demo-note{font-size:11px;opacity:.62;text-align:center;line-height:1.4}
 
+/* Disambiguation candidate picker ("Qui êtes-vous ?") */
+.choose-blk{
+  display:none;
+  gap:8px;
+  padding:12px;
+  border-radius:12px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.22);
+}
+.choose-blk.show{display:grid}
+.choose-title{font-size:13px;font-weight:600;color:var(--sheet-ac,#fff)}
+.choose-list{display:grid;gap:6px}
+.choose-btn{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  min-height:44px;
+  padding:8px 12px;
+  border-radius:10px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.18);
+  font-size:14px;
+  font-weight:600;
+  text-align:left;
+  transition-property:background-color,border-color,transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.choose-btn svg{width:16px;height:16px;flex:none;opacity:.75}
+
 /* Admin panel styles */
 .adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .adm-row-txt strong{display:block;font-size:14px;font-weight:600}
@@ -532,6 +564,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
   .sheet-x:hover,.adm-btn:hover{background:rgba(255,255,255,.2)}
   .tbl-btn:hover,.ac-card:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
   .submit-btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.18))}
+  .choose-btn:hover{background:rgba(255,255,255,.16);border-color:var(--sheet-ac,#fff)}
   .guest-del:hover{background:rgba(255,90,80,.2);opacity:1}
 }
 
@@ -653,6 +686,10 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
         <label class="form-lbl" for="guestName">Prénom et Nom *</label>
         <input class="glass-input" id="guestName" name="guest" type="text" autocomplete="name" placeholder="Ex. Daniel Adjiri" aria-describedby="guestErr">
         <p class="err-msg" id="guestErr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span id="guestErrTxt"></span></p>
+        <div class="choose-blk" id="chooseGuestBlock" aria-live="polite">
+          <p class="choose-title" id="chooseTitle">Qui êtes-vous ? Sélectionnez votre nom :</p>
+          <div class="choose-list" id="chooseList" role="group" aria-labelledby="chooseTitle"></div>
+        </div>
       </div>
 
       <div class="form-blk">
@@ -836,7 +873,11 @@ if(!state.entreeDone)state.entreeDone=false;
 if(!state.cooldownUntil)state.cooldownUntil=0;
 if(!state.guest)state.guest='';
 if(!state.table)state.table='';
+if(!state.clientId){
+  state.clientId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():('c-'+Math.random().toString(36).slice(2)+Date.now().toString(36));
+}
 function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}}
+saveState();
 
 let srvCfg={nbTables:15,cooldownMin:15,verifInvites:true,cooldownActif:true};
 let isAdmin=false,demoGuests=[];
@@ -904,15 +945,17 @@ function lev(a,b){
   return dp[m][n];
 }
 function matchDemoGuest(input){
-  const ni=normStr(input),inTok=ni.split(' ').filter(t=>t.length>=2);
-  if(!inTok.length)return{matched:false,message:'Indiquez votre Prénom et Nom.'};
-  for(const g of demoGuests)if(normStr(g)===ni)return{matched:true,canonical:g,score:0};
+  const ni=normStr(input),inTok=ni.split(' ').filter(Boolean);
+  if(!ni||ni.length<2||!inTok.length)return{matched:false,message:'Indiquez votre Prénom et Nom.'};
+  const uniq=[...new Set(demoGuests)];
   const hits=[];
-  for(const g of demoGuests){
-    const gt=normStr(g).split(' ').filter(t=>t.length>=2);if(!gt.length)continue;
-    if(inTok.length===1&&gt.length>1){
+  for(const g of uniq){
+    const nk=normStr(g),gt=nk.split(' ').filter(Boolean);if(!gt.length)continue;
+    if(inTok.length===1){
+      if(gt.length===1&&nk===ni){hits.push({canonical:g,score:0,exact:true});continue}
       let b=1e9;for(const x of gt){const ml=Math.max(inTok[0].length,x.length),d=lev(inTok[0],x);if(d<=(ml>=7?2:ml>=4?1:0))b=Math.min(b,d)}
-      if(b<=1)hits.push({canonical:g,score:b+.5,partial:true});continue;
+      if(b<Infinity)hits.push({canonical:g,score:b+.5,exact:false});
+      continue;
     }
     const used=new Array(gt.length).fill(false);let td=0,mc=0;
     for(const it of inTok){
@@ -920,13 +963,21 @@ function matchDemoGuest(input){
       for(let j=0;j<gt.length;j++){if(used[j])continue;const ml=Math.max(it.length,gt[j].length),d=lev(it,gt[j]);if(d<=(ml>=7?2:ml>=4?1:0)&&d<bd){bd=d;bi=j}}
       if(bi!==-1){used[bi]=true;td+=bd;mc++}
     }
-    if(mc>=Math.min(inTok.length,gt.length)&&td<=3)hits.push({canonical:g,score:td,partial:false});
+    if(mc>=Math.min(inTok.length,gt.length)&&td<=3)hits.push({canonical:g,score:td,exact:td===0&&inTok.length===gt.length});
   }
   if(!hits.length)return{matched:false,message:'Nom introuvable sur la liste (Mode démo : ex. Daniel Adjiri).'};
+  const exactHits=hits.filter(h=>h.exact);
+  if(exactHits.length===1)return{matched:true,canonical:exactHits[0].canonical};
   hits.sort((a,b)=>a.score-b.score);
-  const best=hits[0],tied=hits.filter(h=>h.score===best.score&&h.canonical!==best.canonical);
-  if(tied.length||(best.partial&&hits.length>1))return{matched:false,message:'Plusieurs invités correspondent. Précisez Prénom et Nom.'};
-  return{matched:true,canonical:best.canonical};
+  if(inTok.length===1){
+    if(hits.length>5)return{matched:false,message:'Plusieurs invités correspondent. Précisez Prénom et Nom.'};
+    return{matched:false,code:'CHOOSE_GUEST',candidates:hits.map(h=>h.canonical),message:'Qui êtes-vous ? Sélectionnez votre nom :'};
+  }
+  if(hits.length===1)return{matched:true,canonical:hits[0].canonical};
+  if(hits.length<=5)return{matched:false,code:'CHOOSE_GUEST',candidates:hits.map(h=>h.canonical),message:'Qui êtes-vous ? Sélectionnez votre nom :'};
+  const close=hits.filter(h=>h.score<=hits[0].score+1);
+  if(close.length>=2&&close.length<=5)return{matched:false,code:'CHOOSE_GUEST',candidates:close.map(h=>h.canonical),message:'Qui êtes-vous ? Sélectionnez votre nom :'};
+  return{matched:false,message:'Plusieurs invités correspondent. Précisez Prénom et Nom.'};
 }
 
 /* Sheet open / close + 1:1 Gesture-driven Mobile Swipe-to-Dismiss */
@@ -1015,6 +1066,7 @@ const orderModal=document.getElementById('orderModal'),orderCard=document.getEle
 const orderForm=document.getElementById('orderForm'),orderKicker=document.getElementById('orderKicker'),orderTitle=document.getElementById('orderTitle'),orderSub=document.getElementById('orderSub');
 const pairBlock=document.getElementById('pairBlock'),pairLabel=document.getElementById('pairLabel'),pairGrid=document.getElementById('pairGrid'),pairErr=document.getElementById('pairErr'),pairErrTxt=document.getElementById('pairErrTxt');
 const guestInput=document.getElementById('guestName'),guestErr=document.getElementById('guestErr'),guestErrTxt=document.getElementById('guestErrTxt');
+const chooseGuestBlock=document.getElementById('chooseGuestBlock'),chooseList=document.getElementById('chooseList'),chooseTitle=document.getElementById('chooseTitle');
 const tblGrid=document.getElementById('tblGrid'),tblOtherWrap=document.getElementById('tblOtherWrap'),tblOtherInput=document.getElementById('tblOtherInput'),tableErr=document.getElementById('tableErr'),tableErrTxt=document.getElementById('tableErrTxt');
 const orderRecap=document.getElementById('orderRecap'),orderSubmit=document.getElementById('orderSubmit'),orderSubmitTxt=document.getElementById('orderSubmitTxt'),demoBanner=document.getElementById('demoBanner');
 
@@ -1099,6 +1151,29 @@ function clearFieldErr(field){
   if(field==='pair'){pairErr.classList.remove('show');}
 }
 
+function hideChooseGuest(){chooseGuestBlock.classList.remove('show');chooseList.innerHTML='';}
+function showChooseGuest(candidates,title){
+  chooseTitle.textContent=title||'Qui êtes-vous ? Sélectionnez votre nom :';
+  chooseList.innerHTML='';
+  candidates.forEach(name=>{
+    const b=document.createElement('button');b.type='button';b.className='choose-btn btn-press';
+    const sp=document.createElement('span');sp.textContent=name;
+    b.appendChild(sp);
+    b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>');
+    b.onclick=()=>{
+      guestInput.value=name;
+      clearFieldErr('guest');
+      hideChooseGuest();
+      updateRecap();
+      orderForm.requestSubmit();
+    };
+    chooseList.appendChild(b);
+  });
+  chooseGuestBlock.classList.add('show');
+  const first=chooseList.querySelector('button');
+  if(first)first.focus();
+}
+
 function openOrderSheet(){
   const now=Date.now(),remSec=Math.max(0,Math.ceil((state.cooldownUntil-now)/1000));
   if(!isAdmin&&srvCfg.cooldownActif&&remSec>0){
@@ -1121,7 +1196,7 @@ function openOrderSheet(){
     tableVal:state.table||''
   };
   orderCard.style.setProperty('--sheet-ac',slide.ac);
-  clearFieldErr('guest');clearFieldErr('table');clearFieldErr('pair');
+  clearFieldErr('guest');clearFieldErr('table');clearFieldErr('pair');hideChooseGuest();
   if(step===1){
     orderKicker.textContent='Étape 1 · Entrée obligatoire';
     orderTitle.textContent=SL[0].t;
@@ -1144,7 +1219,7 @@ function openOrderSheet(){
   openSheet(orderModal,cmdBtn,step===2?(pairGrid.querySelector('button')||guestInput):guestInput);
 }
 
-guestInput.addEventListener('input',()=>{clearFieldErr('guest');updateRecap()});
+guestInput.addEventListener('input',()=>{clearFieldErr('guest');hideChooseGuest();updateRecap()});
 tblOtherInput.addEventListener('input',()=>{orderCtx.tableVal=tblOtherInput.value.trim();clearFieldErr('table');updateRecap()});
 
 let submitting=false;
@@ -1177,6 +1252,7 @@ orderForm.addEventListener('submit',async e=>{
   const payload={
     action:'order',
     k:isAdmin?adminToken:'',
+    clientId:state.clientId,
     step:orderCtx.step,
     table:rawTable,
     guest:rawGuest,
@@ -1199,7 +1275,7 @@ orderForm.addEventListener('submit',async e=>{
       let canon=rawGuest;
       if(!isAdmin&&srvCfg.verifInvites){
         const m=matchDemoGuest(rawGuest);
-        if(!m.matched){res={ok:false,field:'guest',message:m.message}}
+        if(!m.matched){res={ok:false,code:m.code||'',candidates:m.candidates||[],field:'guest',message:m.message}}
         else canon=m.canonical;
       }
       if(!res){
@@ -1208,6 +1284,14 @@ orderForm.addEventListener('submit',async e=>{
     }
 
     if(!res.ok){
+      if(res.code==='CHOOSE_GUEST'&&Array.isArray(res.candidates)&&res.candidates.length){
+        submitting=false;
+        orderSubmit.removeAttribute('aria-disabled');
+        orderSubmit.removeAttribute('aria-busy');
+        orderSubmitTxt.textContent='Confirmer la commande';
+        showChooseGuest(res.candidates,res.message);
+        return;
+      }
       if(res.code==='COOLDOWN'&&res.remainingSec){
         state.cooldownUntil=Date.now()+res.remainingSec*1000;saveState();updateCmdUI();
         closeSheet(orderModal);
