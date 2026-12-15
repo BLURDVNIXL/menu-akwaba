@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Carte — Nourriture</title>
+<style>
+/* __FONTS_CSS__ */
+:root{
+  --glass-bg:rgba(255,255,255,.11);
+  --glass-sheet:rgba(26,20,17,.68);
+  --glass-surface:rgba(255,255,255,.08);
+  --glass-border:rgba(255,255,255,.24);
+  --glass-border-soft:rgba(255,255,255,.14);
+  --glass-shadow:0 18px 48px rgba(0,0,0,.45),inset 0 1px 0 0 rgba(255,255,255,.36),inset 0 -1px 0 0 rgba(0,0,0,.22);
+  --glass-shadow-sm:0 10px 28px rgba(0,0,0,.36),inset 0 1px 0 0 rgba(255,255,255,.32),inset 0 -1px 0 0 rgba(0,0,0,.18);
+  --ac:#6fcf8a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;height:100dvh;overflow:hidden;background:#0b0907}
+body{font-family:"Poppins",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.stage{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.slide{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
+.frame{position:absolute;width:calc(var(--u)*1440px);height:calc(var(--u)*900px);left:calc(50% - var(--u)*720px);top:calc(50% - var(--u)*450px + var(--fy,0px))}
+.layer{position:absolute;inset:0;will-change:transform}
+.word{position:absolute;left:0;right:0;top:calc(var(--u)*var(--wt,148)*1px);text-align:center;font-weight:700;font-size:calc(var(--u)*var(--wf,440)*1px);line-height:1;letter-spacing:.005em;white-space:nowrap;color:transparent;-webkit-background-clip:text;background-clip:text}
+.it{position:absolute;background-repeat:no-repeat;will-change:transform}
+.it i{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat}
+.blur{filter:blur(calc(var(--u)*9px))}
+.sh{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.68),rgba(0,0,0,0));filter:blur(calc(var(--u)*5px))}
+@media (prefers-reduced-motion:no-preference){
+  .it i{animation:bob var(--d,4s) ease-in-out var(--dl,0s) infinite alternate}
+  .hero i{animation:hv 7s ease-in-out infinite alternate}
+}
+@keyframes bob{from{transform:translate3d(0,calc(var(--u)*-7px),0) rotate(calc(var(--r0,0deg) - 3deg))}to{transform:translate3d(0,calc(var(--u)*7px),0) rotate(calc(var(--r0,0deg) + 3deg))}}
+@keyframes hv{from{transform:translate3d(0,calc(var(--u)*-6px),0)}to{transform:translate3d(0,calc(var(--u)*6px),0)}}
+
+/* Liquid Glass surface primitive (controls & overlays only) */
+.glass{
+  position:relative;
+  background:var(--glass-bg);
+  backdrop-filter:blur(22px) saturate(185%);
+  -webkit-backdrop-filter:blur(22px) saturate(185%);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow-sm);
+}
+.glass::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,0) 100%);
+  pointer-events:none;
+  mix-blend-mode:overlay;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:rgba(24,19,16,.92)}
+  .sheet-card.glass{background:rgba(20,16,14,.96)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .glass,.sheet-card.glass,.toast.glass,.dots.glass{
+    background:rgba(18,15,13,.96);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
+@media (prefers-contrast:more){
+  .glass,.sheet-card.glass{
+    background:rgba(14,11,9,.96);
+    border-color:rgba(255,255,255,.68);
+  }
+}
+
+.ui{position:fixed;inset:0;pointer-events:none;z-index:10;--n:clamp(.55px,min(100vw/1440,100vh/900),1.3px)}
+:where(.ui) button{pointer-events:auto}
+.ui .sh-t{text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.nav{position:absolute;left:calc(var(--n)*50);right:calc(var(--n)*50);top:calc(var(--n)*26 + env(safe-area-inset-top,0px));height:calc(var(--n)*52);display:flex;align-items:center}
+.logo{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:calc(var(--n)*48);letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:calc(var(--n)*82);font-weight:500;font-size:calc(var(--n)*21)}
+.tabs button{position:relative;padding:calc(var(--n)*6) 0;white-space:nowrap;opacity:.55;transition-property:opacity;transition-duration:300ms;transition-timing-function:ease-out}
+.tabs button[aria-current=true]{opacity:1}
+.uline{position:absolute;left:0;bottom:calc(var(--n)*-2);height:2px;background:#fff;border-radius:2px;width:0;transform:translateX(0)}
+
+.acct{margin-left:auto;display:flex;align-items:center;gap:calc(var(--n)*10)}
+.cmd-pill{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  gap:calc(var(--n)*8);
+  min-height:44px;
+  padding-inline-start:calc(var(--n)*18);
+  padding-inline-end:calc(var(--n)*16);
+  border-radius:999px;
+  font-weight:600;
+  font-size:calc(var(--n)*16);
+  letter-spacing:.01em;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  transition-property:transform,background-color,border-color,opacity;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.cmd-pill.is-locked{opacity:.82}
+.cmd-pill.is-cool{opacity:.9}
+.cmd-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--ac);
+  box-shadow:0 0 10px var(--ac);
+  flex:none;
+}
+.cmd-flower{
+  position:absolute;
+  top:-9px;
+  right:-7px;
+  width:22px;
+  height:22px;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  pointer-events:none;
+  transform:rotate(14deg);
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
+}
+.adm-pill{
+  display:none;
+  align-items:center;
+  gap:6px;
+  min-height:44px;
+  padding:0 14px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:600;
+  transition-property:transform,background-color,border-color;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.adm-pill.show{display:inline-flex}
+.adm-pill svg{width:15px;height:15px;flex:none}
+
+.btn-press:not(:disabled):not([aria-disabled="true"]):active{
+  transform:scale(0.96);
+  transition-property:transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+
+.arr{
+  position:absolute;
+  bottom:calc(var(--n)*28 + env(safe-area-inset-bottom,0px));
+  width:calc(var(--n)*52);
+  height:calc(var(--n)*52);
+  min-width:44px;
+  min-height:44px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  transition-property:background-color,transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.arr svg{width:calc(var(--n)*26);height:calc(var(--n)*26)}
+.arr.prev{left:calc(var(--n)*36)}.arr.next{right:calc(var(--n)*36)}
+
+.dots{
+  position:absolute;
+  left:50%;
+  bottom:calc(var(--n)*32 + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 10px;
+  border-radius:999px;
+}
+.dots button{
+  position:relative;
+  min-width:24px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  transition-property:transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.dots button::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:24px;
+  height:44px;
+  transform:translate(-50%,-50%);
+}
+.dots .dot-pill{
+  display:block;
+  width:8px;
+  height:8px;
+  border-radius:999px;
+  background:rgba(255,255,255,.36);
+  transition-property:width,background-color;
+  transition-duration:280ms;
+  transition-timing-function:cubic-bezier(0.2,0,0,1);
+}
+.dots button[aria-current=true] .dot-pill{
+  width:24px;
+  background:var(--dot-ac,#fff);
+}
+.dots button.gap{margin-left:6px}
+
+.txt{position:absolute;left:calc(50% - var(--u)*var(--tw,940)*.5px);width:calc(var(--u)*var(--tw,940)*1px);top:calc(var(--u)*var(--ty,636)*1px);text-align:center;text-shadow:0 2px 18px rgba(0,0,0,.68)}
+.txt .k{font-weight:600;font-size:calc(var(--u)*19px);letter-spacing:.2em;text-transform:uppercase;color:var(--ac)}
+.txt .k em{font-style:normal;text-transform:none;letter-spacing:.04em;font-weight:500;opacity:.88;color:#fff}
+.txt h2{font:800 calc(var(--u)*52px)/1.08 "Baloo 2",sans-serif;margin-top:calc(var(--u)*8px);letter-spacing:-.01em}
+.txt p{font-weight:500;font-size:calc(var(--u)*25px);opacity:.74;margin-top:calc(var(--u)*4px)}
+.rv{opacity:0;translate:0 14px}
+
+/* Toast Liquid Glass (top-center notification) */
+.toast{
+  position:fixed;
+  left:50%;
+  top:calc(92px + env(safe-area-inset-top,0px));
+  z-index:45;
+  max-width:min(440px,calc(100vw - 32px));
+  padding:11px 18px;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:500;
+  line-height:1.35;
+  text-align:center;
+  pointer-events:none;
+  opacity:0;
+  transform:translate3d(-50%,-12px,0) scale(.98);
+  transition-property:opacity,transform;
+  transition-duration:120ms;
+  transition-timing-function:ease-out;
+}
+.toast.show{
+  opacity:1;
+  transform:translate3d(-50%,0,0) scale(1);
+  transition-duration:150ms;
+}
+.toast.is-err{
+  background:rgba(120,28,24,.78);
+  border-color:rgba(255,138,128,.45);
+}
+
+/* Liquid Glass Order & Admin Sheets */
+.sheet{
+  position:fixed;
+  inset:0;
+  z-index:35;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(8,6,5,.58);
+  opacity:0;
+  pointer-events:none;
+  transition-property:opacity;
+  transition-duration:180ms;
+  transition-timing-function:ease-out;
+}
+.sheet.open{
+  opacity:1;
+  pointer-events:auto;
+  transition-duration:350ms;
+  transition-timing-function:cubic-bezier(0.2,0,0,1);
+}
+.sheet-card{
+  position:relative;
+  width:min(520px,100%);
+  max-height:min(88dvh,740px);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-radius:30px; /* concentric: 12px inner + 18px padding */
+  padding:18px;
+  background:var(--glass-sheet);
+  box-shadow:0 28px 72px rgba(0,0,0,.62),inset 0 1px 0 0 rgba(255,255,255,.34),inset 0 -1px 0 0 rgba(0,0,0,.25);
+  transform:scale(0.99);
+  opacity:0;
+  transition-property:transform,opacity,backdrop-filter;
+  transition-duration:180ms;
+  transition-timing-function:ease-out;
+}
+.sheet.open .sheet-card{
+  transform:scale(1);
+  opacity:1;
+  transition-duration:350ms;
+  transition-timing-function:cubic-bezier(0.2,0,0,1);
+}
+.sheet-drag-zone{
+  position:relative;
+  touch-action:none;
+  flex:none;
+}
+.sheet-grab{
+  display:none;
+  width:38px;
+  height:5px;
+  border-radius:999px;
+  background:rgba(255,255,255,.32);
+  margin:0 auto 12px;
+}
+.sheet-hd{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:14px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.sheet-hd-text{min-width:0;flex:1}
+.sheet-k{
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--sheet-ac,var(--ac));
+}
+.sheet-hd h3{font:800 26px/1.12 "Baloo 2",sans-serif;margin-top:2px;letter-spacing:-.015em}
+.sheet-hd p{font-size:13px;opacity:.76;margin-top:2px}
+.sheet-hd-flowers{
+  position:relative;
+  width:46px;
+  height:40px;
+  flex:none;
+  pointer-events:none;
+}
+.sheet-hd-flowers i{
+  position:absolute;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+.sheet-hd-flowers .f1{width:34px;height:34px;top:0;right:8px;transform:rotate(10deg)}
+.sheet-hd-flowers .f2{width:24px;height:24px;bottom:-2px;left:0;transform:rotate(-16deg)}
+.sheet-x{
+  width:44px;
+  height:44px;
+  margin:-6px -6px 0 0;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.16);
+  flex:none;
+  transition-property:background-color,transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.sheet-x svg{width:18px;height:18px}
+
+.sheet-body{
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding-top:14px;
+  display:grid;
+  gap:14px;
+}
+
+.form-blk{display:grid;gap:6px}
+.form-lbl{font-size:13px;font-weight:600;letter-spacing:.02em;opacity:.92}
+.req-note{font-size:12px;opacity:.64}
+.glass-input{
+  width:100%;
+  min-height:46px;
+  padding:10px 14px;
+  border-radius:12px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.24);
+  font-size:16px;
+  color:#fff;
+  transition-property:border-color,background-color;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.glass-input::placeholder{color:rgba(255,255,255,.48)}
+.glass-input[aria-invalid="true"]{border-color:#ff8a80;background:rgba(255,90,80,.12)}
+.err-msg{
+  display:none;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  color:#ffb4ab;
+  line-height:1.35;
+}
+.err-msg.show{display:flex}
+.err-msg svg{width:15px;height:15px;flex:none}
+
+/* Table selector grid */
+.tbl-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:8px;
+}
+.tbl-btn{
+  min-height:44px;
+  border-radius:12px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);
+  font-size:15px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  transition-property:background-color,border-color,transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.tbl-btn[aria-pressed="true"]{
+  background:rgba(255,255,255,.22);
+  border-color:var(--sheet-ac,#fff);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.4);
+}
+.tbl-other-wrap{margin-top:6px;display:none}
+.tbl-other-wrap.show{display:block}
+
+/* Step 2 pairing cards (Plat or Accompagnement) */
+.pair-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.ac-card{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:54px;
+  padding:8px 10px;
+  border-radius:12px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);
+  text-align:left;
+  transition-property:background-color,border-color,transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.ac-card[aria-pressed="true"]{
+  background:rgba(255,255,255,.22);
+  border-color:var(--sheet-ac,#fff);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.38);
+}
+.ac-thumb{width:38px;height:38px;border-radius:8px;background:rgba(0,0,0,.22);display:grid;place-items:center;flex:none;padding:3px}
+.ac-thumb i{display:block;width:100%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}
+.ac-info{min-width:0;flex:1}
+.ac-info strong{display:block;font-size:13px;font-weight:600;line-height:1.2}
+.ac-info span{display:block;font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Confirmation recap & submit */
+.recap-box{
+  padding:12px 14px;
+  border-radius:12px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);
+  font-size:13px;
+  line-height:1.45;
+}
+.recap-box strong{color:var(--sheet-ac,#fff)}
+.submit-btn{
+  width:100%;
+  min-height:48px;
+  padding-inline-start:18px;
+  padding-inline-end:16px;
+  border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.14));
+  border:1px solid rgba(255,255,255,.34);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.45);
+  font-size:15px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  transition-property:background-color,border-color,transform,opacity;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.submit-btn[aria-disabled="true"]{opacity:.72;cursor:wait}
+.spin{
+  display:none;
+  width:16px;
+  height:16px;
+  border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;
+  border-radius:50%;
+  animation:sp .75s linear infinite;
+}
+.submit-btn[aria-disabled="true"] .spin{display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.demo-note{font-size:11px;opacity:.62;text-align:center;line-height:1.4}
+
+/* Admin panel styles */
+.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.adm-row-txt strong{display:block;font-size:14px;font-weight:600}
+.adm-row-txt span{display:block;font-size:12px;opacity:.68}
+.adm-inline{display:flex;gap:8px;align-items:center}
+.adm-num{width:76px;min-height:44px;text-align:center}
+.adm-btn{
+  min-height:44px;
+  padding:0 14px;
+  border-radius:12px;
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.22);
+  font-size:13px;
+  font-weight:600;
+  white-space:nowrap;
+  transition-property:background-color,transform;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.adm-toggle[aria-pressed="true"]{background:rgba(111,207,138,.25);border-color:rgba(111,207,138,.6)}
+.guest-list{max-height:180px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;padding-right:2px}
+.guest-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:14px}
+.guest-del{min-width:44px;min-height:36px;border-radius:8px;font-size:12px;opacity:.75}
+
+/* Hover-only rules strictly gated for hover-capable fine pointers */
+@media (hover:hover) and (pointer:fine){
+  .tabs button:hover{opacity:.88}
+  .cmd-pill:hover,.adm-pill:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.38)}
+  .arr:hover{background:rgba(255,255,255,.14)}
+  .dots button:hover .dot-pill{background:rgba(255,255,255,.78)}
+  .sheet-x:hover,.adm-btn:hover{background:rgba(255,255,255,.2)}
+  .tbl-btn:hover,.ac-card:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
+  .submit-btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.18))}
+  .guest-del:hover{background:rgba(255,90,80,.2);opacity:1}
+}
+
+@media (max-width:820px),(max-aspect-ratio:1/1){
+  .ui{--n:1px}
+  .frame{--spread:.60;--corner-spread:.54;--hy:368;--ty:595}
+  .nav{left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));height:44px}
+  .logo{font-size:clamp(24px,6.5vw,32px)}
+  .acct{gap:8px}
+  .cmd-pill{min-height:40px;padding-inline-start:13px;padding-inline-end:12px;font-size:13px;gap:6px}
+  .cmd-flower{width:19px;height:19px;top:-7px;right:-5px}
+  .adm-pill{min-height:40px;padding:0 11px;font-size:12px}
+  .tabs{top:52px;left:50%;gap:clamp(14px,5vw,24px);font-size:clamp(13px,3.7vw,15px)}
+  .arr{bottom:calc(12px + env(safe-area-inset-bottom,0px));width:44px;height:44px}
+  .arr svg{width:22px;height:22px}
+  .arr.prev{left:8px}.arr.next{right:8px}
+  .dots{bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:2px 8px}
+  .dots button.gap{margin-left:4px}
+  .txt{--tw:560}
+  .txt .k{font-size:calc(var(--u)*18px);letter-spacing:.14em}
+  .txt h2{font-size:calc(var(--u)*48px);margin-top:calc(var(--u)*8px)}
+  .txt p{font-size:calc(var(--u)*24px)}
+  .toast{top:calc(104px + env(safe-area-inset-top,0px))}
+  /* Mobile bottom sheet with Vaul iOS curve */
+  .sheet{align-items:flex-end;padding:0}
+  .sheet-card{
+    width:100%;
+    max-height:90dvh;
+    border-radius:30px 30px 0 0;
+    padding:12px 18px calc(18px + env(safe-area-inset-bottom,0px));
+    transform:translate3d(0,100%,0);
+    opacity:1;
+    transition-property:transform;
+    transition-duration:220ms;
+    transition-timing-function:cubic-bezier(0.32,0.72,0,1);
+  }
+  .sheet.open .sheet-card{
+    transform:translate3d(0,0,0);
+    transition-duration:450ms;
+    transition-timing-function:cubic-bezier(0.32,0.72,0,1);
+  }
+  .sheet-grab{display:block}
+  .tbl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+@media (max-height:500px) and (orientation:landscape){
+  .ui{--n:.62px}
+  .frame{--hy:350;--ty:565}
+  .nav{top:calc(8px + env(safe-area-inset-top,0px))}
+  .arr{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  .dots{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .it i,.hero i{animation:none;transform:rotate(var(--r0,0deg))}
+  .sheet-card{transform:none !important;opacity:0;transition-property:opacity;transition-duration:200ms;transition-timing-function:ease}
+  .sheet.open .sheet-card{opacity:1;transition-duration:200ms}
+  .toast{transform:translate3d(-50%,0,0) !important}
+}
+.still .it i,.still .hero i{animation:none;transform:rotate(var(--r0,0deg))}
+/* __ASSETS_CSS__ */
+</style>
+</head>
+<body>
+<div class="stage" id="stage" aria-live="polite"></div>
+<div class="ui" id="uiRoot">
+  <header class="nav">
+    <button type="button" class="logo rv sh-t btn-press" id="logoBtn" aria-label="La Carte — Retour à l’entrée">La Carte</button>
+    <nav class="tabs rv sh-t" id="tabs" aria-label="Catégories"><span class="uline" id="uline"></span></nav>
+    <div class="acct rv sh-t">
+      <button type="button" class="adm-pill glass btn-press" id="adminBtn" aria-haspopup="dialog" aria-controls="adminModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Admin</span>
+      </button>
+      <button type="button" class="cmd-pill glass btn-press" id="cmdBtn" aria-haspopup="dialog" aria-controls="orderModal">
+        <span class="cmd-dot" aria-hidden="true"></span>
+        <span id="cmdLabel">Commander</span>
+        <i class="cmd-flower a-hibiscus" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+  <button type="button" class="arr prev rv sh-t btn-press" id="prev" aria-label="Plat précédent"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14H4M12 6l-8 8 8 8"/></svg></button>
+  <div class="dots glass rv" id="dots" role="tablist" aria-label="Choisir un plat"></div>
+  <button type="button" class="arr next rv sh-t btn-press" id="next" aria-label="Plat suivant"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h20M16 6l8 8-8 8"/></svg></button>
+</div>
+
+<div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+<div id="srAlert" class="sr-only" role="alert"></div>
+
+<!-- Order Sheet (Step 1: Entrée | Step 2: Plat + Accompagnement) -->
+<div class="sheet" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderTitle" aria-hidden="true">
+  <div class="sheet-card glass" id="orderCard">
+    <div class="sheet-drag-zone" id="orderDrag">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-hd">
+        <div class="sheet-hd-text">
+          <div class="sheet-k" id="orderKicker">Étape 1 sur 2</div>
+          <h3 id="orderTitle">Jardin des tropiques</h3>
+          <p id="orderSub">Entrée obligatoire pour démarrer le service</p>
+        </div>
+        <div class="sheet-hd-flowers" aria-hidden="true">
+          <i class="f1 a-hibiscus"></i>
+          <i class="f2 a-plumeria"></i>
+        </div>
+        <button type="button" class="sheet-x btn-press" id="closeOrder" aria-label="Fermer la commande">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <form class="sheet-body" id="orderForm" novalidate>
+      <p class="req-note">* Champs obligatoires pour le service en salle</p>
+      <div class="form-blk" id="pairBlock" style="display:none">
+        <span class="form-lbl" id="pairLabel">Accompagnement souhaité *</span>
+        <div class="pair-grid" id="pairGrid" role="group" aria-labelledby="pairLabel"></div>
+        <p class="err-msg" id="pairErr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span id="pairErrTxt"></span></p>
+      </div>
+
+      <div class="form-blk">
+        <label class="form-lbl" for="guestName">Prénom et Nom *</label>
+        <input class="glass-input" id="guestName" name="guest" type="text" autocomplete="name" placeholder="Ex. Daniel Adjiri" aria-describedby="guestErr">
+        <p class="err-msg" id="guestErr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span id="guestErrTxt"></span></p>
+      </div>
+
+      <div class="form-blk">
+        <span class="form-lbl" id="tableLabel">Votre table *</span>
+        <div class="tbl-grid" id="tblGrid" role="group" aria-labelledby="tableLabel"></div>
+        <div class="tbl-other-wrap" id="tblOtherWrap">
+          <label class="sr-only" for="tblOtherInput">Précisez votre numéro ou nom de table</label>
+          <input class="glass-input" id="tblOtherInput" name="tableOther" type="text" inputmode="text" placeholder="Ex. Table 22 ou VIP" aria-describedby="tableErr">
+        </div>
+        <p class="err-msg" id="tableErr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span id="tableErrTxt"></span></p>
+      </div>
+
+      <div class="recap-box" id="orderRecap"></div>
+
+      <button type="submit" class="submit-btn btn-press" id="orderSubmit">
+        <span class="spin" aria-hidden="true"></span>
+        <span id="orderSubmitTxt">Confirmer la commande</span>
+      </button>
+      <p class="demo-note" id="demoBanner"></p>
+    </form>
+  </div>
+</div>
+
+<!-- Hidden Admin Sheet (revealed ONLY when server validates ?k=ADMIN_KEY) -->
+<div class="sheet" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle" aria-hidden="true">
+  <div class="sheet-card glass" id="adminCard">
+    <div class="sheet-drag-zone" id="adminDrag">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-hd">
+        <div class="sheet-hd-text">
+          <div class="sheet-k">Accès Organisation</div>
+          <h3 id="adminTitle">Gestion Événement</h3>
+          <p>Cooldown désactivé sur cet appareil</p>
+        </div>
+        <button type="button" class="sheet-x btn-press" id="closeAdmin" aria-label="Fermer l’administration">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="adm-row">
+        <div class="adm-row-txt">
+          <strong>Nombre de tables</strong>
+          <span>Boutons rapides (1 à N)</span>
+        </div>
+        <div class="adm-inline">
+          <label class="sr-only" for="admTables">Nombre de tables</label>
+          <input class="glass-input adm-num" id="admTables" type="number" min="1" max="200" value="15">
+          <button type="button" class="adm-btn btn-press" id="admSaveTables">OK</button>
+        </div>
+      </div>
+
+      <div class="adm-row">
+        <div class="adm-row-txt">
+          <strong>Vérifier liste des invités</strong>
+          <span>Matching tolérant aux fautes</span>
+        </div>
+        <button type="button" class="adm-btn adm-toggle btn-press" id="admToggleVerif" aria-pressed="true">Actif</button>
+      </div>
+
+      <div class="adm-row">
+        <div class="adm-row-txt">
+          <strong>Cooldown 15 minutes</strong>
+          <span>Délai entre deux commandes</span>
+        </div>
+        <button type="button" class="adm-btn adm-toggle btn-press" id="admToggleCool" aria-pressed="true">Actif</button>
+      </div>
+
+      <form class="form-blk" id="admGuestForm" novalidate>
+        <label class="form-lbl" for="admNewGuest">Ajouter un invité (+1 dernière minute)</label>
+        <div class="adm-inline">
+          <input class="glass-input" id="admNewGuest" type="text" placeholder="Prénom Nom">
+          <button type="submit" class="adm-btn btn-press" id="admAddBtn">Ajouter</button>
+        </div>
+      </form>
+
+      <div class="form-blk">
+        <label class="form-lbl" for="admSearch">Liste des invités (<span id="admGuestCount">0</span>)</label>
+        <input class="glass-input" id="admSearch" type="search" placeholder="Filtrer un nom…">
+        <div class="guest-list" id="admGuestList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+/* =========================================================================
+ * CONFIGURATION GOOGLE APPS SCRIPT
+ * Laissez vide ("") pour tester en mode démo local, ou collez l'URL /exec :
+ * ========================================================================= */
+const API_URL = "";
+
+const AR=__AR_JSON__;
+const CAT=[
+  ['Les entrées','Fraîcheur des tropiques','Entrées'],
+  ['Les plats de résistance','Saveurs ensoleillées','Plats'],
+  ['Les accompagnements','Escales gourmandes','Accompagnements']
+];
+const SL=[
+ {c:0,n:'Crudités',t:'Jardin des tropiques',d:'(Crudités)',bg:'#0b1b13',ac:'#6fcf8a',h:'entree',g:[['tomato',335,150,125,0],['salade',985,160,150,-20],['oignon',270,465,140,10],['tomato',1170,400,135,25],['oignon',1110,490,108,-15,1],['salade',-25,560,270,30,0,1],['tomato',1290,35,200,0,0,1]]},
+ {c:1,n:'Poulet',t:'Le poulet des îles',d:'(Poulet braisé)',bg:'#1c0d07',ac:'#f0a04b',h:'poulet',g:[['salade',330,150,140,-25],['tomato',990,200,125,0],['oignon',275,470,130,0],['salade',1175,415,145,20,1],['tomato',1110,495,105,15],['tomato',-20,570,260,0,0,1],['oignon',1280,40,200,0,0,1]]},
+ {c:1,n:'Poisson',t:'Le trésor de l’océan',d:'(Poisson braisé)',bg:'#08191f',ac:'#5ec4cf',h:'poisson',g:[['oignon',345,170,120,0],['salade',985,165,145,10,1],['tomato',285,475,135,-10],['oignon',1190,410,135,15],['salade',1105,490,115,-30],['salade',-25,560,270,20,0,1],['tomato',1285,35,200,0,0,1]]},
+ {c:2,n:'Attiéké',t:'Les perles d’ivoire',d:'(Attiéké)',bg:'#1a150a',ac:'#e8d49a',h:'attieke',g:[['boule',355,150,150,0],['tomato',995,205,120,0],['boule',265,465,150,0],['oignon',1185,415,130,15],['tomato',1110,495,108,-20],['boule',-30,550,290,0,0,1],['oignon',1285,40,195,0,0,1]]},
+ {c:2,n:'Alloco',t:'Les douceurs dorées des tropiques',d:'(Alloco)',bg:'#1e0d07',ac:'#ff7a3d',h:'alloco',g:[['morceau',365,150,115,-20],['morceau',990,215,120,25],['oignon',280,470,125,0],['morceau',1195,420,115,-35],['morceau',1115,490,102,60],['morceau',-20,570,240,15,0,1],['oignon',1285,40,200,0,0,1]]},
+ {c:2,n:'Frites',t:'Les bâtonnets du soleil',d:'(Frites)',bg:'#1d1606',ac:'#ffc83d',h:'fritte',g:[['une',385,140,95,-30],['une',1005,190,90,40],['une',290,465,100,-60],['une',1210,415,95,20],['une',1120,490,90,-15],['une',-10,560,200,-35,0,1],['une',1300,30,170,60,0,1]]},
+ {c:2,n:'Riz',t:'Le riz d’or des îles',d:'(Riz safrané)',bg:'#1b1805',ac:'#f2b705',h:'riz',g:[['tomato',355,155,115,0],['salade',990,200,140,-15],['oignon',285,475,125,0],['tomato',1190,415,120,30],['oignon',1110,495,102,-10],['salade',-20,565,260,25,0,1],['tomato',1288,38,190,0,0,1]]}
+];
+const PLATS=SL.filter(s=>s.c===1),ACCS=SL.filter(s=>s.c===2);
+const fullLabel=s=>`${s.t} ${s.d}`;
+
+const stage=document.getElementById('stage'),uiRoot=document.getElementById('uiRoot'),tabs=document.getElementById('tabs'),uline=document.getElementById('uline');
+const dotsEl=document.getElementById('dots'),cmdBtn=document.getElementById('cmdBtn'),cmdLabel=document.getElementById('cmdLabel'),adminBtn=document.getElementById('adminBtn');
+const toastEl=document.getElementById('toast'),srAlert=document.getElementById('srAlert');
+
+const Q=new URLSearchParams(location.search),STILL=Q.has('still'),NOAUTO=Q.has('noauto');
+const RM=STILL||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const px=v=>`calc(var(--u)*${v}px)`;
+
+/* Capture secret token in session memory & scrub URL immediately */
+let adminToken=sessionStorage.getItem('carte_adm_k')||'';
+if(Q.has('k')){
+  adminToken=(Q.get('k')||'').trim();
+  if(adminToken)sessionStorage.setItem('carte_adm_k',adminToken);
+  Q.delete('k');
+  const clean=location.pathname+(Q.toString()?'?'+Q.toString():'')+location.hash;
+  try{history.replaceState(null,'',clean)}catch{}
+}
+
+function piece(a,x,y,w,rot=0,flip=0,hero=0,spreadVar='--spread'){
+  const h=w*AR[a],e=document.createElement('div');e.className='it'+(hero?' hero':'');
+  if(hero){
+    Object.assign(e.style,{left:`calc(50% - var(--u)*${(w/2).toFixed(2)}px)`,top:`calc(var(--u)*(var(--hy,402) - ${(h/2).toFixed(2)})*1px)`,width:px(w),height:px(h)});
+  }else{
+    const dx=(x+w/2)-720;
+    Object.assign(e.style,{left:`calc(50% + var(--u)*(${dx.toFixed(2)}*var(${spreadVar},1) - ${(w/2).toFixed(2)})*1px)`,top:px(y),width:px(w),height:px(h),transform:flip?'scaleX(-1)':''});
+  }
+  const n=document.createElement('i');n.className='a-'+a;
+  n.style.setProperty('--r0',rot+'deg');n.style.setProperty('--d',(3.2+Math.random()*1.8).toFixed(2)+'s');n.style.setProperty('--dl',(-Math.random()*4).toFixed(2)+'s');
+  e.appendChild(n);return e;
+}
+const hex=(c,a)=>`rgba(${parseInt(c.slice(1,3),16)},${parseInt(c.slice(3,5),16)},${parseInt(c.slice(5,7),16)},${a})`;
+const slides=SL.map(d=>{
+  const el=document.createElement('section');el.className='slide';
+  el.style.background=`radial-gradient(ellipse 62% 56% at 50% 46%,${hex(d.ac,.2)},transparent 72%),${d.bg}`;
+  el.setAttribute('aria-label',d.t);
+  const f=document.createElement('div');f.className='frame';
+  const L=()=>{const l=document.createElement('div');l.className='layer';f.appendChild(l);return l};
+  const lw=L(),ls=L(),lb=L(),lf=L(),lc=L(),lt=L();
+  const w=document.createElement('div');w.className='word';w.textContent=d.n;
+  w.style.backgroundImage=`linear-gradient(180deg,${hex(d.ac,.38)},${hex(d.ac,.04)} 88%)`;lw.appendChild(w);
+  const hw=Math.min(600,425/AR[d.h]),hh=hw*AR[d.h];
+  const sh=document.createElement('div');sh.className='sh';
+  Object.assign(sh.style,{left:`calc(50% - var(--u)*${(hw*.4).toFixed(2)}px)`,top:`calc(var(--u)*(var(--hy,402) + ${(hh/2-22).toFixed(2)})*1px)`,width:px(hw*.8),height:px(40)});ls.appendChild(sh);
+  lb.appendChild(piece(d.h,0,0,hw,0,0,1));
+  d.g.forEach(([a,x,y,wd,r,fl,co])=>{
+    const e=piece(a,x,y,wd,r,fl,0,co?'--corner-spread':'--spread');
+    if(co){e.classList.add('blur');lc.appendChild(e)}else lf.appendChild(e);
+  });
+  const C=CAT[d.c],tx=document.createElement('div');tx.className='txt';tx.style.setProperty('--ac',d.ac);
+  tx.innerHTML=`<div class="k">${C[0]} <em>· ${C[1]}</em></div><h2>${d.t}</h2><p>${d.d}</p>`;lt.appendChild(tx);
+  el.appendChild(f);stage.appendChild(el);
+  return {el,layers:{word:lw,shadow:ls,bottle:lb,fruit:lf,corner:lc,text:lt}};
+});
+CAT.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='btn-press';b.textContent=c[2];b.onclick=()=>{user();go(SL.findIndex(x=>x.c===i))};tabs.appendChild(b)});
+SL.forEach((d,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='btn-press';
+  if(i>0&&SL[i-1].c!==d.c)b.classList.add('gap');
+  b.setAttribute('aria-label',`${d.t} ${d.d}`);
+  b.innerHTML='<span class="dot-pill" aria-hidden="true"></span>';
+  b.onclick=()=>{user();go(i)};
+  dotsEl.appendChild(b);
+});
+
+/* State & persistence */
+const STORAGE_KEY='carte_evt_state_v1';
+const DEMO_GUESTS_KEY='carte_evt_demo_guests_v1';
+const DEMO_CFG_KEY='carte_evt_demo_cfg_v1';
+let state=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch{return{}}})();
+if(!state.entreeDone)state.entreeDone=false;
+if(!state.cooldownUntil)state.cooldownUntil=0;
+if(!state.guest)state.guest='';
+if(!state.table)state.table='';
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}}
+
+let srvCfg={nbTables:15,cooldownMin:15,verifInvites:true,cooldownActif:true};
+let isAdmin=false,demoGuests=[];
+if(!API_URL){
+  try{
+    const dc=JSON.parse(localStorage.getItem(DEMO_CFG_KEY)||'null');
+    if(dc)srvCfg={...srvCfg,...dc};
+    const dg=JSON.parse(localStorage.getItem(DEMO_GUESTS_KEY)||'null');
+    demoGuests=Array.isArray(dg)?dg:['Daniel Adjiri','Marie Kouassi','Jean Konan','Awa Traoré','Paul Yao','Sophie Bamba'];
+  }catch{demoGuests=['Daniel Adjiri','Marie Kouassi','Jean Konan','Awa Traoré','Paul Yao','Sophie Bamba']}
+}
+
+let toastTimer=0;
+function showToast(msg,isErr=false){
+  clearTimeout(toastTimer);
+  toastEl.textContent=msg;
+  toastEl.classList.toggle('is-err',isErr);
+  toastEl.classList.add('show');
+  toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3400);
+}
+
+function fmtSec(sec){
+  const m=String(Math.floor(sec/60)).padStart(2,'0'),s=String(sec%60).padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+function updateCmdUI(){
+  const now=Date.now(),remSec=Math.max(0,Math.ceil((state.cooldownUntil-now)/1000));
+  const coolActive=remSec>0&&!isAdmin&&srvCfg.cooldownActif;
+  const needEntree=!state.entreeDone&&!isAdmin&&SL[cur].c!==0;
+  cmdBtn.classList.toggle('is-cool',coolActive);
+  cmdBtn.classList.toggle('is-locked',!coolActive&&needEntree);
+  document.documentElement.style.setProperty('--ac',SL[cur].ac);
+  if(coolActive){
+    cmdLabel.textContent=`Dispo ${fmtSec(remSec)}`;
+  }else if(needEntree){
+    cmdLabel.textContent='Entrée d’abord';
+  }else{
+    cmdLabel.textContent='Commander';
+  }
+}
+setInterval(updateCmdUI,1000);
+
+function cnt(i){
+  dotsEl.style.setProperty('--dot-ac',SL[i].ac);
+  dotsEl.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-current',k===i?'true':'false'));
+  updateCmdUI();
+}
+
+/* Local fuzzy matching (Demo Mode only when API_URL is empty) */
+const normStr=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’\-_.,]/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){
+  if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++)dp[i][0]=i;
+  for(let j=0;j<=n;j++)dp[0][j]=j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      const c=a[i-1]===b[j-1]?0:1;
+      let d=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+c);
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d=Math.min(d,dp[i-2][j-2]+1);
+      dp[i][j]=d;
+    }
+  }
+  return dp[m][n];
+}
+function matchDemoGuest(input){
+  const ni=normStr(input),inTok=ni.split(' ').filter(t=>t.length>=2);
+  if(!inTok.length)return{matched:false,message:'Indiquez votre Prénom et Nom.'};
+  for(const g of demoGuests)if(normStr(g)===ni)return{matched:true,canonical:g,score:0};
+  const hits=[];
+  for(const g of demoGuests){
+    const gt=normStr(g).split(' ').filter(t=>t.length>=2);if(!gt.length)continue;
+    if(inTok.length===1&&gt.length>1){
+      let b=1e9;for(const x of gt){const ml=Math.max(inTok[0].length,x.length),d=lev(inTok[0],x);if(d<=(ml>=7?2:ml>=4?1:0))b=Math.min(b,d)}
+      if(b<=1)hits.push({canonical:g,score:b+.5,partial:true});continue;
+    }
+    const used=new Array(gt.length).fill(false);let td=0,mc=0;
+    for(const it of inTok){
+      let bi=-1,bd=1e9;
+      for(let j=0;j<gt.length;j++){if(used[j])continue;const ml=Math.max(it.length,gt[j].length),d=lev(it,gt[j]);if(d<=(ml>=7?2:ml>=4?1:0)&&d<bd){bd=d;bi=j}}
+      if(bi!==-1){used[bi]=true;td+=bd;mc++}
+    }
+    if(mc>=Math.min(inTok.length,gt.length)&&td<=3)hits.push({canonical:g,score:td,partial:false});
+  }
+  if(!hits.length)return{matched:false,message:'Nom introuvable sur la liste (Mode démo : ex. Daniel Adjiri).'};
+  hits.sort((a,b)=>a.score-b.score);
+  const best=hits[0],tied=hits.filter(h=>h.score===best.score&&h.canonical!==best.canonical);
+  if(tied.length||(best.partial&&hits.length>1))return{matched:false,message:'Plusieurs invités correspondent. Précisez Prénom et Nom.'};
+  return{matched:true,canonical:best.canonical};
+}
+
+/* Sheet open / close + 1:1 Gesture-driven Mobile Swipe-to-Dismiss */
+let activeSheet=null,lastTrigger=null;
+const isMobile=()=>innerWidth<=820||innerWidth/innerHeight<1;
+function rubberband(over,dim,c=0.55){return(over*dim*c)/(dim+c*Math.abs(over))}
+
+function closeSheet(sheetEl){
+  if(!sheetEl||activeSheet!==sheetEl)return;
+  const card=sheetEl.querySelector('.sheet-card');
+  sheetEl.style.backgroundColor='';
+  card.style.transition='';card.style.transform='';
+  sheetEl.classList.remove('open');
+  sheetEl.setAttribute('aria-hidden','true');
+  activeSheet=null;
+  stage.inert=false;uiRoot.inert=false;
+  if(lastTrigger&&typeof lastTrigger.focus==='function')lastTrigger.focus();
+  lastTrigger=null;
+}
+
+function openSheet(sheetEl,trigger,focusEl){
+  if(activeSheet&&activeSheet!==sheetEl)closeSheet(activeSheet);
+  lastTrigger=trigger||document.activeElement;
+  activeSheet=sheetEl;
+  user();
+  const card=sheetEl.querySelector('.sheet-card');
+  sheetEl.style.backgroundColor='';
+  card.style.transition='';card.style.transform='';
+  stage.inert=true;uiRoot.inert=true;
+  sheetEl.classList.add('open');
+  sheetEl.setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>{if(focusEl)focusEl.focus()});
+}
+
+function bindSheetGestures(sheetEl,dragZone){
+  const card=sheetEl.querySelector('.sheet-card');
+  let dragId=null,startY=0,baseDy=0,curDy=0,hist=[];
+  dragZone.addEventListener('pointerdown',e=>{
+    if(!isMobile()||RM||e.target.closest('button,input'))return;
+    dragId=e.pointerId;
+    dragZone.setPointerCapture(dragId);
+    // Interruptibility: start from current live presentation Y if animating
+    const mat=new DOMMatrixReadOnly(getComputedStyle(card).transform);
+    baseDy=mat.m42||0;
+    startY=e.clientY;curDy=baseDy;
+    hist=[{y:curDy,t:performance.now()}];
+    card.style.transition='none';
+    sheetEl.style.transition='none';
+  });
+  dragZone.addEventListener('pointermove',e=>{
+    if(e.pointerId!==dragId)return;
+    const raw=baseDy+(e.clientY-startY);
+    const h=card.offsetHeight||420;
+    curDy=raw<0?-rubberband(-raw,h,0.55):raw;
+    card.style.transform=`translate3d(0,${curDy.toFixed(1)}px,0)`;
+    const prog=Math.max(0,1-Math.max(0,curDy)/(h*0.9));
+    sheetEl.style.backgroundColor=`rgba(8,6,5,${(0.58*prog).toFixed(3)})`;
+    const now=performance.now();
+    hist.push({y:curDy,t:now});
+    while(hist.length>2&&now-hist[0].t>90)hist.shift();
+  });
+  function release(e){
+    if(e.pointerId!==dragId)return;
+    try{dragZone.releasePointerCapture(dragId)}catch{}
+    dragId=null;
+    const h=card.offsetHeight||420;
+    const first=hist[0],last=hist[hist.length-1];
+    const dt=Math.max(1,(last.t-first.t))/1000;
+    const vy=(last.y-first.y)/dt;
+    card.style.transition='';sheetEl.style.transition='';
+    if(curDy>h*0.32||vy>500){
+      closeSheet(sheetEl);
+    }else{
+      card.style.transition='transform 320ms cubic-bezier(0.32,0.72,0,1)';
+      card.style.transform='translate3d(0,0,0)';
+      sheetEl.style.backgroundColor='';
+      setTimeout(()=>{if(activeSheet===sheetEl){card.style.transition='';card.style.transform=''}},340);
+    }
+  }
+  dragZone.addEventListener('pointerup',release);
+  dragZone.addEventListener('pointercancel',release);
+}
+
+/* Order Sheet UI logic */
+const orderModal=document.getElementById('orderModal'),orderCard=document.getElementById('orderCard');
+const orderForm=document.getElementById('orderForm'),orderKicker=document.getElementById('orderKicker'),orderTitle=document.getElementById('orderTitle'),orderSub=document.getElementById('orderSub');
+const pairBlock=document.getElementById('pairBlock'),pairLabel=document.getElementById('pairLabel'),pairGrid=document.getElementById('pairGrid'),pairErr=document.getElementById('pairErr'),pairErrTxt=document.getElementById('pairErrTxt');
+const guestInput=document.getElementById('guestName'),guestErr=document.getElementById('guestErr'),guestErrTxt=document.getElementById('guestErrTxt');
+const tblGrid=document.getElementById('tblGrid'),tblOtherWrap=document.getElementById('tblOtherWrap'),tblOtherInput=document.getElementById('tblOtherInput'),tableErr=document.getElementById('tableErr'),tableErrTxt=document.getElementById('tableErrTxt');
+const orderRecap=document.getElementById('orderRecap'),orderSubmit=document.getElementById('orderSubmit'),orderSubmitTxt=document.getElementById('orderSubmitTxt'),demoBanner=document.getElementById('demoBanner');
+
+let orderCtx={step:1,platIdx:0,accIdx:-1,needPlat:false,tableVal:''};
+
+function renderTables(){
+  tblGrid.innerHTML='';
+  for(let n=1;n<=srvCfg.nbTables;n++){
+    const b=document.createElement('button');b.type='button';b.className='tbl-btn btn-press';
+    b.textContent=String(n);const val=`Table ${n}`;
+    b.setAttribute('aria-pressed',orderCtx.tableVal===val?'true':'false');
+    b.onclick=()=>{
+      orderCtx.tableVal=val;
+      tblOtherWrap.classList.remove('show');
+      clearFieldErr('table');
+      syncTableButtons();updateRecap();
+    };
+    tblGrid.appendChild(b);
+  }
+  const ob=document.createElement('button');ob.type='button';ob.className='tbl-btn btn-press';
+  ob.textContent='Autre…';ob.dataset.other='1';
+  const isCustom=orderCtx.tableVal&&!/^Table \d+$/.test(orderCtx.tableVal)&&(+orderCtx.tableVal.replace('Table ','')>srvCfg.nbTables||true);
+  const matchedPreset=Array.from({length:srvCfg.nbTables},(_,i)=>`Table ${i+1}`).includes(orderCtx.tableVal);
+  ob.setAttribute('aria-pressed',orderCtx.tableVal&&!matchedPreset?'true':'false');
+  ob.onclick=()=>{
+    tblOtherWrap.classList.add('show');
+    if(!matchedPreset&&orderCtx.tableVal)tblOtherInput.value=orderCtx.tableVal;
+    else{orderCtx.tableVal=tblOtherInput.value.trim()}
+    syncTableButtons(true);updateRecap();tblOtherInput.focus();
+  };
+  tblGrid.appendChild(ob);
+}
+
+function syncTableButtons(forceOther=false){
+  const matchedPreset=!forceOther&&Array.from({length:srvCfg.nbTables},(_,i)=>`Table ${i+1}`).includes(orderCtx.tableVal);
+  tblGrid.querySelectorAll('button').forEach(b=>{
+    if(b.dataset.other)b.setAttribute('aria-pressed',(forceOther||(orderCtx.tableVal&&!matchedPreset))?'true':'false');
+    else b.setAttribute('aria-pressed',`Table ${b.textContent}`===orderCtx.tableVal&&!forceOther?'true':'false');
+  });
+}
+
+function renderPairGrid(){
+  pairGrid.innerHTML='';
+  const list=orderCtx.needPlat?PLATS:ACCS;
+  pairLabel.textContent=orderCtx.needPlat?'Choisissez votre plat de résistance *':'Choisissez votre accompagnement *';
+  list.forEach(item=>{
+    const idx=SL.indexOf(item);
+    const selected=orderCtx.needPlat?(orderCtx.platIdx===idx):(orderCtx.accIdx===idx);
+    const b=document.createElement('button');b.type='button';b.className='ac-card btn-press';
+    b.setAttribute('aria-pressed',selected?'true':'false');
+    b.innerHTML=`<span class="ac-thumb"><i class="a-${item.h}"></i></span><span class="ac-info"><strong>${item.n}</strong><span>${item.t}</span></span>`;
+    b.onclick=()=>{
+      if(orderCtx.needPlat)orderCtx.platIdx=idx;else orderCtx.accIdx=idx;
+      clearFieldErr('pair');
+      renderPairGrid();updateRecap();
+    };
+    pairGrid.appendChild(b);
+  });
+}
+
+function updateRecap(){
+  const g=guestInput.value.trim()||'…';
+  const t=orderCtx.tableVal||'…';
+  if(orderCtx.step===1){
+    orderRecap.innerHTML=`Confirmer <strong>${SL[0].t}</strong> pour <strong>${esc(g)}</strong> — <strong>${esc(t)}</strong> ?`;
+  }else{
+    const p=orderCtx.platIdx>=0?SL[orderCtx.platIdx].t:'(Plat à choisir)';
+    const a=orderCtx.accIdx>=0?SL[orderCtx.accIdx].t:'(Accompagnement à choisir)';
+    orderRecap.innerHTML=`Confirmer <strong>${esc(p)}</strong> + <strong>${esc(a)}</strong> pour <strong>${esc(g)}</strong> — <strong>${esc(t)}</strong> ?`;
+  }
+}
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function setFieldErr(field,msg){
+  if(field==='guest'){guestInput.setAttribute('aria-invalid','true');guestErrTxt.textContent=msg;guestErr.classList.add('show');}
+  if(field==='table'){tblOtherInput.setAttribute('aria-invalid','true');tableErrTxt.textContent=msg;tableErr.classList.add('show');}
+  if(field==='pair'){pairErrTxt.textContent=msg;pairErr.classList.add('show');}
+}
+function clearFieldErr(field){
+  if(field==='guest'){guestInput.removeAttribute('aria-invalid');guestErr.classList.remove('show');}
+  if(field==='table'){tblOtherInput.removeAttribute('aria-invalid');tableErr.classList.remove('show');}
+  if(field==='pair'){pairErr.classList.remove('show');}
+}
+
+function openOrderSheet(){
+  const now=Date.now(),remSec=Math.max(0,Math.ceil((state.cooldownUntil-now)/1000));
+  if(!isAdmin&&srvCfg.cooldownActif&&remSec>0){
+    const mins=Math.floor(remSec/60),secs=remSec%60;
+    showToast(`Prochaine commande disponible dans ${mins} min ${String(secs).padStart(2,'0')} s`);
+    return;
+  }
+  const slide=SL[cur];
+  if(!isAdmin&&!state.entreeDone&&slide.c!==0){
+    showToast('Essayez de commencer par l’entrée d’abord');
+    go(0,cur>0?-1:1);
+    return;
+  }
+  const step=(slide.c===0)?1:2;
+  orderCtx={
+    step,
+    platIdx:step===1?0:(slide.c===1?cur:-1),
+    accIdx:step===2&&slide.c===2?cur:-1,
+    needPlat:step===2&&slide.c===2,
+    tableVal:state.table||''
+  };
+  orderCard.style.setProperty('--sheet-ac',slide.ac);
+  clearFieldErr('guest');clearFieldErr('table');clearFieldErr('pair');
+  if(step===1){
+    orderKicker.textContent='Étape 1 · Entrée obligatoire';
+    orderTitle.textContent=SL[0].t;
+    orderSub.textContent='Servis avant le plat et son accompagnement';
+    pairBlock.style.display='none';
+  }else{
+    orderKicker.textContent='Étape 2 · Plat + Accompagnement';
+    orderTitle.textContent=slide.t;
+    orderSub.textContent='Envoyés ensemble chauds à votre table';
+    pairBlock.style.display='grid';
+    renderPairGrid();
+  }
+  guestInput.value=state.guest||'';
+  renderTables();
+  const matchedPreset=Array.from({length:srvCfg.nbTables},(_,i)=>`Table ${i+1}`).includes(orderCtx.tableVal);
+  if(orderCtx.tableVal&&!matchedPreset){tblOtherWrap.classList.add('show');tblOtherInput.value=orderCtx.tableVal;}
+  else tblOtherWrap.classList.remove('show');
+  updateRecap();
+  demoBanner.textContent=API_URL?'':'Mode démo local · Invités test : Daniel Adjiri, Marie Kouassi…';
+  openSheet(orderModal,cmdBtn,step===2?(pairGrid.querySelector('button')||guestInput):guestInput);
+}
+
+guestInput.addEventListener('input',()=>{clearFieldErr('guest');updateRecap()});
+tblOtherInput.addEventListener('input',()=>{orderCtx.tableVal=tblOtherInput.value.trim();clearFieldErr('table');updateRecap()});
+
+let submitting=false;
+orderForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(submitting)return;
+  clearFieldErr('guest');clearFieldErr('table');clearFieldErr('pair');
+
+  const rawGuest=guestInput.value.trim();
+  const rawTable=(tblOtherWrap.classList.contains('show')?tblOtherInput.value:orderCtx.tableVal).trim();
+
+  if(orderCtx.step===2){
+    if(orderCtx.platIdx<0||orderCtx.accIdx<0){
+      setFieldErr('pair',orderCtx.needPlat?'Choisissez un plat de résistance.':'Choisissez un accompagnement.');
+      (pairGrid.querySelector('button')||orderSubmit).focus();
+      return;
+    }
+  }
+  if(rawGuest.length<2){
+    setFieldErr('guest','Indiquez votre Prénom et Nom.');
+    guestInput.focus();
+    return;
+  }
+  if(!rawTable){
+    setFieldErr('table','Sélectionnez votre numéro de table.');
+    (tblGrid.querySelector('button')||tblOtherInput).focus();
+    return;
+  }
+
+  const payload={
+    action:'order',
+    k:isAdmin?adminToken:'',
+    step:orderCtx.step,
+    table:rawTable,
+    guest:rawGuest,
+    plat:orderCtx.step===1?fullLabel(SL[0]):fullLabel(SL[orderCtx.platIdx]),
+    accompagnement:orderCtx.step===2?fullLabel(SL[orderCtx.accIdx]):''
+  };
+
+  submitting=true;
+  orderSubmit.setAttribute('aria-disabled','true');
+  orderSubmit.setAttribute('aria-busy','true');
+  orderSubmitTxt.textContent='Envoi en cours…';
+
+  try{
+    let res;
+    if(API_URL){
+      const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+      res=await r.json();
+    }else{
+      await new Promise(r=>setTimeout(r,260));
+      let canon=rawGuest;
+      if(!isAdmin&&srvCfg.verifInvites){
+        const m=matchDemoGuest(rawGuest);
+        if(!m.matched){res={ok:false,field:'guest',message:m.message}}
+        else canon=m.canonical;
+      }
+      if(!res){
+        res={ok:true,admin:isAdmin,guest:canon,cooldownSec:(isAdmin||!srvCfg.cooldownActif)?0:srvCfg.cooldownMin*60};
+      }
+    }
+
+    if(!res.ok){
+      if(res.code==='COOLDOWN'&&res.remainingSec){
+        state.cooldownUntil=Date.now()+res.remainingSec*1000;saveState();updateCmdUI();
+        closeSheet(orderModal);
+        showToast(`Patientez encore ${fmtSec(res.remainingSec)} avant votre prochaine commande.`,true);
+        return;
+      }
+      if(res.field==='guest'){setFieldErr('guest',res.message);guestInput.focus();}
+      else if(res.field==='table'){setFieldErr('table',res.message);tblOtherInput.focus();}
+      else{srAlert.textContent=res.message;showToast(res.message,true);}
+      return;
+    }
+
+    state.guest=res.guest||rawGuest;
+    state.table=rawTable;
+    if(orderCtx.step===1)state.entreeDone=true;
+    if(res.cooldownSec>0)state.cooldownUntil=Date.now()+res.cooldownSec*1000;
+    saveState();updateCmdUI();
+    closeSheet(orderModal);
+    showToast(orderCtx.step===1
+      ?`Entrée confirmée pour ${state.guest} (${state.table}) !`
+      :`Plat & accompagnement confirmés pour ${state.guest} (${state.table}) !`);
+  }catch(err){
+    srAlert.textContent='Erreur réseau lors de l’envoi.';
+    showToast('Impossible de joindre Google Sheets. Réessayez.',true);
+  }finally{
+    submitting=false;
+    orderSubmit.removeAttribute('aria-disabled');
+    orderSubmit.removeAttribute('aria-busy');
+    orderSubmitTxt.textContent='Confirmer la commande';
+  }
+});
+
+/* Hidden Admin logic */
+const adminModal=document.getElementById('adminModal'),admTables=document.getElementById('admTables');
+const admToggleVerif=document.getElementById('admToggleVerif'),admToggleCool=document.getElementById('admToggleCool');
+const admGuestForm=document.getElementById('admGuestForm'),admNewGuest=document.getElementById('admNewGuest');
+const admSearch=document.getElementById('admSearch'),admGuestList=document.getElementById('admGuestList'),admGuestCount=document.getElementById('admGuestCount');
+
+function syncAdminUI(){
+  admTables.value=srvCfg.nbTables;
+  admToggleVerif.setAttribute('aria-pressed',srvCfg.verifInvites?'true':'false');
+  admToggleVerif.textContent=srvCfg.verifInvites?'Actif':'Désactivé';
+  admToggleCool.setAttribute('aria-pressed',srvCfg.cooldownActif?'true':'false');
+  admToggleCool.textContent=srvCfg.cooldownActif?'Actif':'Désactivé';
+  const q=normStr(admSearch.value);
+  const filtered=demoGuests.filter(g=>!q||normStr(g).includes(q));
+  admGuestCount.textContent=String(demoGuests.length);
+  admGuestList.innerHTML='';
+  filtered.forEach(g=>{
+    const row=document.createElement('div');row.className='guest-item';
+    const sp=document.createElement('span');sp.textContent=g;
+    const del=document.createElement('button');del.type='button';del.className='guest-del btn-press';del.textContent='Retirer';
+    del.setAttribute('aria-label',`Retirer ${g}`);
+    del.onclick=()=>adminRemoveGuest(g);
+    row.append(sp,del);admGuestList.appendChild(row);
+  });
+}
+
+async function adminPost(action,extra){
+  if(!API_URL){
+    if(action==='admin_update_config'){srvCfg={...srvCfg,...extra.config};localStorage.setItem(DEMO_CFG_KEY,JSON.stringify(srvCfg));}
+    if(action==='admin_add_guest'){if(!demoGuests.some(g=>normStr(g)===normStr(extra.name)))demoGuests.push(extra.name);localStorage.setItem(DEMO_GUESTS_KEY,JSON.stringify(demoGuests));}
+    if(action==='admin_remove_guest'){demoGuests=demoGuests.filter(g=>normStr(g)!==normStr(extra.name));localStorage.setItem(DEMO_GUESTS_KEY,JSON.stringify(demoGuests));}
+    syncAdminUI();updateCmdUI();return;
+  }
+  try{
+    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,k:adminToken,...extra})});
+    const res=await r.json();
+    if(res.ok){
+      if(res.config)srvCfg={...srvCfg,...res.config};
+      if(res.guests)demoGuests=res.guests;
+      syncAdminUI();updateCmdUI();
+      showToast('Paramètres mis à jour');
+    }else showToast(res.message||'Erreur admin',true);
+  }catch{showToast('Erreur de connexion',true)}
+}
+
+function adminRemoveGuest(name){adminPost('admin_remove_guest',{name})}
+document.getElementById('admSaveTables').onclick=()=>adminPost('admin_update_config',{config:{nbTables:Math.max(1,Math.min(200,+admTables.value||15))}});
+admToggleVerif.onclick=()=>adminPost('admin_update_config',{config:{verifInvites:!srvCfg.verifInvites}});
+admToggleCool.onclick=()=>adminPost('admin_update_config',{config:{cooldownActif:!srvCfg.cooldownActif}});
+admGuestForm.addEventListener('submit',e=>{e.preventDefault();const n=admNewGuest.value.trim();if(n.length>=2){admNewGuest.value='';adminPost('admin_add_guest',{name:n})}});
+admSearch.addEventListener('input',syncAdminUI);
+
+adminBtn.onclick=()=>{syncAdminUI();openSheet(adminModal,adminBtn,admTables)};
+document.getElementById('closeOrder').onclick=()=>closeSheet(orderModal);
+document.getElementById('closeAdmin').onclick=()=>closeSheet(adminModal);
+orderModal.addEventListener('click',e=>{if(e.target===orderModal)closeSheet(orderModal)});
+adminModal.addEventListener('click',e=>{if(e.target===adminModal)closeSheet(adminModal)});
+bindSheetGestures(orderModal,document.getElementById('orderDrag'));
+bindSheetGestures(adminModal,document.getElementById('adminDrag'));
+
+cmdBtn.onclick=openOrderSheet;
+document.getElementById('logoBtn').onclick=()=>{user();go(0)};
+
+/* Fetch server config & silent admin check */
+(async function initBackend(){
+  if(!API_URL){
+    if(adminToken==='admin'){isAdmin=true;adminBtn.classList.add('show');updateCmdUI();}
+    return;
+  }
+  try{
+    const url=adminToken?`${API_URL}?action=admin_check&k=${encodeURIComponent(adminToken)}`:`${API_URL}?action=config`;
+    const r=await fetch(url);const res=await r.json();
+    if(res&&res.ok){
+      if(res.config)srvCfg={...srvCfg,...res.config};
+      if(res.admin){isAdmin=true;demoGuests=res.guests||[];adminBtn.classList.add('show');}
+      else if(adminToken){sessionStorage.removeItem('carte_adm_k');adminToken='';}
+      updateCmdUI();
+    }
+  }catch{}
+})();
+
+/* Slider engine + velocity-aware horizontal swipe */
+const IN={word:.40,shadow:.30,bottle:.15,fruit:.55,corner:.75,text:.28};
+const T=[[0,0],[.031,.006],[.134,.012],[.206,.023],[.278,.047],[.34,.07],[.412,.105],[.485,.158],[.546,.246],[.583,.55],[.62,.825],[.69,.9],[.79,.94],[.85,.956],[.93,.975],[1,1]];
+function cover(t){for(let i=1;i<T.length;i++){if(t<=T[i][0]){const [a,pa]=T[i-1],[b,pb]=T[i],k=(t-a)/(b-a),s=k*k*(3-2*k);return pa+(pb-pa)*s}}return 1}
+const DUR=970,IN_DELAY=.5,IN_DUR=.42;
+let cur=0,busy=false;
+function layout(){
+  const w=innerWidth,h=innerHeight,mob=w<=820||w/h<1;
+  let u=Math.min(w/1440,h/900),fy=0;
+  if(mob){
+    const availH=Math.max(360,h-180);
+    u=Math.min(w/620,availH/640);
+    fy=6;
+  }
+  document.documentElement.style.setProperty('--u',u);
+  const vis=Math.min(1440,w/u)*(mob?.92:1),cx=document.createElement('canvas').getContext('2d');
+  slides.forEach(s=>{const el=s.el.querySelector('.word');cx.font='700 100px Poppins';
+    const fit=ls=>{cx.letterSpacing=ls+'px';const m=cx.measureText(el.textContent);return (mob?vis:1330)/((m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/100)};
+    let ls=.5,F=Math.min(445,fit(ls));if(F<445){ls=-3.5;F=Math.min(445,fit(ls)*(mob?1:1400/1330))}
+    const base=(mob?372:403.5)+.698*F/2;el.style.letterSpacing=(ls/100)+'em';el.style.setProperty('--wf',F.toFixed(1));el.style.setProperty('--wt',(base-.85*F).toFixed(1))});
+  stage.style.setProperty('--fy',fy+'px');
+  slides.forEach(s=>s.el.querySelector('.frame').style.setProperty('--fy',fy+'px'));
+  placeLine(cur,false);
+}
+function placeLine(i,anim=true){const bs=tabs.querySelectorAll('button'),c=SL[i].c,b=bs[c];if(!b)return;uline.style.transition=anim&&!RM?'transform .6s cubic-bezier(.65,0,.35,1), width .6s cubic-bezier(.65,0,.35,1)':'none';uline.style.width=b.offsetWidth+'px';uline.style.transform=`translateX(${b.offsetLeft}px)`;bs.forEach((x,k)=>x.setAttribute('aria-current',k===c?'true':'false'))}
+function setZ(){slides.forEach((s,i)=>{s.el.style.zIndex=i===cur?2:0;s.el.style.visibility=i===cur?'visible':'hidden';s.el.style.clipPath='none';Object.values(s.layers).forEach(l=>l.style.transform='')})}
+const eo=k=>1-(1-k)*(1-k);
+function go(n,dir){
+  n=(n+slides.length)%slides.length;
+  if(busy||n===cur)return;
+  if(dir==null)dir=n>cur?1:-1;
+  const A=slides[cur],B=slides[n];placeLine(n);cnt(n);
+  if(RM){cur=n;setZ();return}
+  busy=true;B.el.style.visibility='visible';B.el.style.zIndex=1;A.el.style.zIndex=2;
+  const W=B.el.querySelector('.frame').getBoundingClientRect().width,t0=performance.now();
+  (function step(now){
+    const t=Math.min(1,(now-t0)/DUR),c=cover(t);
+    A.el.style.clipPath=dir>0?`inset(0 ${c*100}% 0 0)`:`inset(0 0 0 ${c*100}%)`;
+    const drift=-dir*c*.14*W;Object.values(A.layers).forEach(l=>l.style.transform=`translate3d(${drift}px,0,0)`);
+    const k=eo(Math.max(0,Math.min(1,(t-IN_DELAY)/IN_DUR)));
+    for(const key in IN)B.layers[key].style.transform=`translate3d(${dir*(1-k)*IN[key]*W}px,0,0)`;
+    if(t<1||k<1)requestAnimationFrame(step);else{cur=n;setZ();busy=false}
+  })(t0);
+}
+
+let timer,hold=0;
+function user(){hold=performance.now()+6000}
+function auto(){clearTimeout(timer);timer=setTimeout(()=>{if(!document.hidden&&!activeSheet&&performance.now()>hold)go(cur+1,1);auto()},5600)}
+document.getElementById('next').onclick=()=>{user();go(cur+1,1)};
+document.getElementById('prev').onclick=()=>{user();go(cur-1,-1)};
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&activeSheet){closeSheet(activeSheet);return}
+  if(activeSheet)return;
+  if(e.key==='ArrowRight'){user();go(cur+1,1)}
+  if(e.key==='ArrowLeft'){user();go(cur-1,-1)}
+});
+
+/* Velocity-aware horizontal stage swipe with 10px hysteresis */
+let swId=null,sx=0,sy=0,swHist=[],swCommitted=false;
+stage.addEventListener('pointerdown',e=>{
+  if(activeSheet)return;
+  swId=e.pointerId;sx=e.clientX;sy=e.clientY;swCommitted=false;
+  swHist=[{x:e.clientX,t:performance.now()}];
+});
+stage.addEventListener('pointermove',e=>{
+  if(e.pointerId!==swId)return;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!swCommitted&&Math.hypot(dx,dy)>10)swCommitted=Math.abs(dx)>Math.abs(dy);
+  const now=performance.now();swHist.push({x:e.clientX,t:now});
+  while(swHist.length>2&&now-swHist[0].t>90)swHist.shift();
+});
+function endSwipe(e){
+  if(e.pointerId!==swId)return;
+  swId=null;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  const f=swHist[0],l=swHist[swHist.length-1];
+  const vx=(l.x-f.x)/Math.max(1,(l.t-f.t)/1000);
+  if(Math.abs(dx)>Math.abs(dy)&&(Math.abs(dx)>36||Math.abs(vx)>380)){
+    user();go(dx<0?cur+1:cur-1,dx<0?1:-1);
+  }
+}
+stage.addEventListener('pointerup',endSwipe);
+stage.addEventListener('pointercancel',()=>{swId=null});
+
+addEventListener('resize',layout);
+if(Q.has('slide'))cur=Math.max(0,Math.min(SL.length-1,+Q.get('slide')||0));
+if(STILL)document.documentElement.classList.add('still');
+layout();setZ();cnt(cur);
+document.fonts.ready.then(()=>{
+  layout();
+  const rv=[...document.querySelectorAll('.rv')];
+  if(RM||NOAUTO){rv.forEach(e=>e.classList.remove('rv'));if(!STILL&&!NOAUTO)auto();return}
+  const A=slides[cur],W=A.el.querySelector('.frame').getBoundingClientRect().width;
+  Object.entries(IN).forEach(([key,o])=>A.layers[key].animate([{transform:`translate3d(${o*W}px,0,0)`},{transform:'translate3d(0,0,0)'}],{duration:900,easing:'cubic-bezier(.22,.8,.3,1)',fill:'backwards'}));
+  rv.forEach((e,i)=>e.animate([{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:1000,delay:250+i*80,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'}).finished.then(()=>e.classList.remove('rv')));
+  if(!Q.has('rec'))auto();
+});
+setTimeout(()=>document.querySelectorAll('.rv').forEach(e=>{e.getAnimations().forEach(a=>a.finish());e.classList.remove('rv')}),3000);
+})();
+</script>
+</body>
+</html>
