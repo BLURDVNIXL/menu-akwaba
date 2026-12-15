@@ -36,21 +36,21 @@ CONTACT_SHEET = Path(
 
 # (source filename, key/output stem, max dimension px, special seed mode)
 ASSETS: list[tuple[str, str, int, str | None]] = [
-    # Main dishes (max 960px)
-    ("entree.jpg", "entree", 960, None),
-    ("poulet.jpg", "poulet", 960, None),
-    ("poisson.jpg", "poisson", 960, None),
-    ("attieke.png", "attieke", 960, None),
-    ("alloco.png", "alloco", 960, None),
-    ("fritte.jpg", "fritte", 960, None),
-    ("riz.png", "riz", 960, "riz_handle"),
-    # Floating garnishes (max 440px)
-    ("tomato.jpg", "tomato", 440, None),
-    ("salade.jpg", "salade", 440, None),
-    ("oignon.jpg", "oignon", 440, "onion_hole"),
-    ("boule attieke.jpg", "boule", 440, None),
-    ("morceau alloco.jpg", "morceau", 440, None),
-    ("une fritte.jpg", "une", 440, None),
+    # Main dishes (max 760px: crisp 2x Retina on mobile, lighter GPU RAM)
+    ("entree.jpg", "entree", 760, None),
+    ("poulet.jpg", "poulet", 760, None),
+    ("poisson.jpg", "poisson", 760, None),
+    ("attieke.png", "attieke", 760, None),
+    ("alloco.png", "alloco", 760, None),
+    ("fritte.jpg", "fritte", 760, None),
+    ("riz.png", "riz", 760, "riz_handle"),
+    # Floating garnishes (max 320px)
+    ("tomato.jpg", "tomato", 320, None),
+    ("salade.jpg", "salade", 320, None),
+    ("oignon.jpg", "oignon", 320, "onion_hole"),
+    ("boule attieke.jpg", "boule", 320, None),
+    ("morceau alloco.jpg", "morceau", 320, None),
+    ("une fritte.jpg", "une", 320, None),
     # Cute Hawaiian decorative mini-stickers (max 160px)
     ("hibiscus.jpg", "hibiscus", 160, "decor"),
     ("plumeria.jpg", "plumeria", 160, "decor"),
@@ -275,7 +275,7 @@ def process_image(src_name: str, key: str, max_dim: int, mode: str | None) -> tu
         out_im = out_im.resize((nw, nh), Image.Resampling.LANCZOS)
 
     out_path = OUT_ASSETS_DIR / f"{key}.webp"
-    out_im.save(out_path, format="WEBP", quality=86, method=6)
+    out_im.save(out_path, format="WEBP", quality=82, method=6)
     return out_im.size
 
 
