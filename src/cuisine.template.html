@@ -1195,7 +1195,7 @@ a{color:inherit;text-decoration:none}
   </section>
 </main>
 
-<div id="authGate" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div id="authGate" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
   <form id="authForm" class="auth-sheet glass-card" novalidate>
     <div class="auth-head">
       <span class="brand-flower a-plumeria" aria-hidden="true"></span>
@@ -1298,6 +1298,26 @@ a{color:inherit;text-decoration:none}
     authSubmitBtn: document.getElementById("authSubmitBtn"),
     toggleVisBtn: document.getElementById("toggleVisBtn")
   };
+
+  function safeGetKey() {
+    try {
+      return (localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY) || "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function safeSetKey(key) {
+    const clean = String(key || "").trim();
+    if (!clean) return;
+    try { localStorage.setItem(STORAGE_KEY, clean); } catch (_) {}
+    try { sessionStorage.setItem(STORAGE_KEY, clean); } catch (_) {}
+  }
+
+  function safeClearKey() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    try { sessionStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  }
 
   function norm(str) {
     return String(str || "")
@@ -1452,11 +1472,18 @@ a{color:inherit;text-decoration:none}
 
     try {
       const url = `${API_URL}?action=admin_orders&k=${encodeURIComponent(state.adminKey)}&_=${Date.now()}`;
-      const res = await fetch(url, { cache: "no-store" });
+      let res;
+      try {
+        res = await fetch(url);
+      } catch (netErr) {
+        if (!fromAuth) throw netErr;
+        await new Promise((r) => setTimeout(r, 600));
+        res = await fetch(url);
+      }
       const data = await res.json();
 
       if (!data.ok || !data.admin) {
-        sessionStorage.removeItem(STORAGE_KEY);
+        safeClearKey();
         state.adminKey = "";
         openAuthGate("Code invalide ou expiré. Vérifie la clé admin.");
         return false;
@@ -1941,7 +1968,7 @@ a{color:inherit;text-decoration:none}
   });
 
   els.logoutBtn.addEventListener("click", () => {
-    sessionStorage.removeItem(STORAGE_KEY);
+    safeClearKey();
     state.adminKey = "";
     state.orders = [];
     renderAll();
@@ -1965,7 +1992,7 @@ a{color:inherit;text-decoration:none}
       return;
     }
     state.adminKey = raw;
-    sessionStorage.setItem(STORAGE_KEY, raw);
+    safeSetKey(raw);
     setAuthSubmitting(true);
     const ok = await fetchOrders({ fromAuth: true });
     setAuthSubmitting(false);
@@ -1986,12 +2013,12 @@ a{color:inherit;text-decoration:none}
     const url = new URL(location.href);
     const paramKey = (url.searchParams.get("k") || "").trim();
     if (paramKey) {
-      sessionStorage.setItem(STORAGE_KEY, paramKey);
+      safeSetKey(paramKey);
       url.searchParams.delete("k");
       history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
     }
 
-    const savedKey = (sessionStorage.getItem(STORAGE_KEY) || "").trim();
+    const savedKey = paramKey || safeGetKey();
     if (!savedKey) {
       openAuthGate();
       return;
