@@ -56,6 +56,8 @@ ASSETS: list[tuple[str, str, int, str | None]] = [
     # Cute Hawaiian decorative mini-stickers (max 160px)
     ("hibiscus.jpg", "hibiscus", 160, "decor"),
     ("plumeria.jpg", "plumeria", 160, "decor"),
+    # Welcome mascot (max 360px)
+    ("caiman.jpg", "caiman", 360, "decor"),
 ]
 
 

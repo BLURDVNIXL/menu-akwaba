@@ -62,17 +62,17 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .glass{background:rgba(24,19,16,.92)}
-  .sheet-card.glass{background:rgba(20,16,14,.96)}
+  .sheet-card.glass,.intro-card.glass{background:rgba(20,16,14,.96)}
 }
 @media (prefers-reduced-transparency:reduce){
-  .glass,.sheet-card.glass,.toast.glass,.dots.glass{
+  .glass,.sheet-card.glass,.toast.glass,.dots.glass,.intro-card.glass{
     background:rgba(18,15,13,.96);
     backdrop-filter:none;
     -webkit-backdrop-filter:none;
   }
 }
 @media (prefers-contrast:more){
-  .glass,.sheet-card.glass{
+  .glass,.sheet-card.glass,.intro-card.glass{
     background:rgba(14,11,9,.96);
     border-color:rgba(255,255,255,.68);
   }
@@ -568,6 +568,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
   .submit-btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.18))}
   .choose-btn:hover{background:rgba(255,255,255,.16);border-color:var(--sheet-ac,#fff)}
   .guest-del:hover{background:rgba(255,90,80,.2);opacity:1}
+  .intro-skip:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.38)}
 }
 
 @media (max-width:820px),(max-aspect-ratio:1/1){
@@ -625,8 +626,286 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
   .sheet-card{transform:none !important;opacity:0;transition-property:opacity;transition-duration:200ms;transition-timing-function:ease}
   .sheet.open .sheet-card{opacity:1;transition-duration:200ms}
   .toast{transform:translate3d(-50%,0,0) !important}
+  .intro-caiman-wave,.intro-fl,.intro-shine{animation:none !important}
+  .intro-splash,.intro-mascot,.intro-card,.intro-hello,.intro-kicker,.intro-title,.intro-sub{
+    transition-property:opacity;
+    transition-duration:200ms;
+    transition-timing-function:ease-out;
+    transform:none !important;
+  }
 }
 .still .it i,.still .hero i{animation:none;transform:rotate(var(--r0,0deg))}
+
+/* Intro splash Liquid Glass + Chibi Caïman */
+.intro-splash{
+  position:fixed;
+  inset:0;
+  z-index:60;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  background:#0b0907;
+  overflow:hidden;
+  opacity:1;
+  transition-property:opacity,transform;
+  transition-duration:300ms;
+  transition-timing-function:ease-out;
+}
+.intro-splash[hidden]{display:none !important}
+.intro-splash::before{
+  content:"";
+  position:absolute;
+  inset:-15%;
+  background:
+    radial-gradient(circle at 24% 24%,rgba(111,207,138,.28) 0%,transparent 48%),
+    radial-gradient(circle at 76% 30%,rgba(240,160,75,.25) 0%,transparent 48%),
+    radial-gradient(circle at 52% 78%,rgba(94,196,207,.20) 0%,transparent 52%);
+  pointer-events:none;
+}
+.intro-splash.is-out{
+  opacity:0;
+  transform:scale(1.025);
+  pointer-events:none;
+}
+.intro-skip{
+  position:absolute;
+  top:calc(16px + env(safe-area-inset-top,0px));
+  right:clamp(16px,4vw,38px);
+  z-index:2;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:44px;
+  min-width:44px;
+  padding-inline-start:16px;
+  padding-inline-end:14px;
+  border-radius:999px;
+  font-size:13.5px;
+  font-weight:600;
+  color:#fff;
+  transition-property:transform,background-color,border-color;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.intro-skip svg{width:15px;height:15px;flex:none}
+.intro-stage{
+  position:relative;
+  z-index:1;
+  width:min(500px,100%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+}
+.intro-mascot{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:clamp(170px,42vw,230px);
+  height:clamp(170px,42vw,230px);
+  transform:translate3d(0,38px,0) scale(0.76);
+  opacity:0;
+  transition-property:transform,opacity;
+  transition-duration:560ms;
+  transition-timing-function:cubic-bezier(0.22,1,0.36,1);
+}
+.intro-splash.is-wave .intro-mascot{
+  transform:translate3d(0,32px,0) scale(1);
+  opacity:1;
+}
+.intro-splash.is-msg .intro-mascot{
+  transform:translate3d(0,-6px,0) scale(0.74);
+  opacity:1;
+  transition-duration:520ms;
+  transition-timing-function:cubic-bezier(0.2,0,0,1);
+}
+.intro-aura{
+  position:absolute;
+  inset:12%;
+  border-radius:50%;
+  background:radial-gradient(closest-side,rgba(111,207,138,.42) 0%,rgba(240,160,75,.16) 55%,transparent 100%);
+  filter:blur(14px);
+  pointer-events:none;
+}
+.intro-caiman-wave{
+  width:100%;
+  height:100%;
+  transform-origin:50% 80%;
+}
+.intro-splash.is-wave .intro-caiman-wave{
+  animation:caimanWave 1150ms cubic-bezier(0.37,0,0.63,1) 180ms 1 both;
+}
+.intro-caiman{
+  display:block;
+  width:100%;
+  height:100%;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 18px 34px rgba(0,0,0,.58));
+}
+.intro-fl{
+  position:absolute;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  pointer-events:none;
+  opacity:0;
+}
+.intro-fl.fl-1{
+  width:38px;
+  height:38px;
+  top:10px;
+  left:-4px;
+  transform:translate3d(12px,16px,0) rotate(-18deg) scale(.6);
+}
+.intro-fl.fl-2{
+  width:34px;
+  height:34px;
+  bottom:22px;
+  right:-6px;
+  transform:translate3d(-12px,10px,0) rotate(16deg) scale(.6);
+}
+.intro-splash.is-wave .intro-fl.fl-1,
+.intro-splash.is-msg .intro-fl.fl-1{
+  opacity:.95;
+  transform:translate3d(0,0,0) rotate(-12deg) scale(1);
+  transition-property:transform,opacity;
+  transition-duration:620ms;
+  transition-delay:140ms;
+  transition-timing-function:cubic-bezier(0.22,1,0.36,1);
+}
+.intro-splash.is-wave .intro-fl.fl-2,
+.intro-splash.is-msg .intro-fl.fl-2{
+  opacity:.95;
+  transform:translate3d(0,0,0) rotate(14deg) scale(1);
+  transition-property:transform,opacity;
+  transition-duration:620ms;
+  transition-delay:220ms;
+  transition-timing-function:cubic-bezier(0.22,1,0.36,1);
+}
+.intro-hello{
+  position:absolute;
+  top:10px;
+  right:-18px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 15px;
+  border-radius:999px;
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:18px;
+  line-height:1;
+  color:#fff;
+  transform:translate3d(-10px,8px,0) scale(0.72);
+  opacity:0;
+  transition-property:transform,opacity;
+  transition-duration:360ms;
+  transition-timing-function:cubic-bezier(0.22,1,0.36,1);
+}
+.intro-hello-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#6fcf8a;
+  box-shadow:0 0 10px #6fcf8a;
+  flex:none;
+}
+.intro-splash.is-wave .intro-hello{
+  transform:translate3d(0,0,0) scale(1);
+  opacity:1;
+  transition-delay:260ms;
+}
+.intro-splash.is-msg .intro-hello{
+  transform:translate3d(0,-8px,0) scale(0.92);
+  opacity:0;
+  transition-duration:180ms;
+  transition-delay:0ms;
+}
+
+.intro-card{
+  position:relative;
+  width:100%;
+  margin-top:-14px;
+  padding:24px 22px 26px;
+  border-radius:30px;
+  background:rgba(28,22,19,.68);
+  overflow:hidden;
+  opacity:0;
+  transform:translate3d(0,22px,0) scale(0.96);
+  transition-property:transform,opacity;
+  transition-duration:440ms;
+  transition-timing-function:cubic-bezier(0.2,0,0,1);
+}
+.intro-splash.is-msg .intro-card{
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+}
+.intro-shine{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.22) 50%,transparent 75%);
+  transform:translate3d(-120%,0,0);
+  pointer-events:none;
+}
+.intro-splash.is-msg .intro-shine{
+  animation:introSweep 1050ms cubic-bezier(0.22,1,0.36,1) 180ms 1 both;
+}
+.intro-kicker,
+.intro-title,
+.intro-sub{
+  opacity:0;
+  transform:translate3d(0,14px,0);
+  transition-property:transform,opacity;
+  transition-duration:380ms;
+  transition-timing-function:cubic-bezier(0.2,0,0,1);
+}
+.intro-kicker{
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:#6fcf8a;
+}
+.intro-title{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:clamp(30px,7vw,44px);
+  line-height:1.08;
+  letter-spacing:-.02em;
+  margin-top:6px;
+}
+.intro-hl{
+  background:linear-gradient(135deg,#fff3c4 0%,#f0a04b 48%,#6fcf8a 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.intro-sub{
+  font-size:clamp(16px,4vw,20px);
+  font-weight:500;
+  color:rgba(255,255,255,.86);
+  margin-top:8px;
+}
+.intro-splash.is-msg .intro-kicker{opacity:1;transform:translate3d(0,0,0);transition-delay:80ms}
+.intro-splash.is-msg .intro-title{opacity:1;transform:translate3d(0,0,0);transition-delay:170ms}
+.intro-splash.is-msg .intro-sub{opacity:1;transform:translate3d(0,0,0);transition-delay:280ms}
+
+@keyframes caimanWave{
+  0%{transform:rotate(0deg) translate3d(0,0,0)}
+  20%{transform:rotate(-7deg) translate3d(-4px,-5px,0)}
+  42%{transform:rotate(8deg) translate3d(4px,-7px,0)}
+  64%{transform:rotate(-5deg) translate3d(-2px,-3px,0)}
+  84%{transform:rotate(4deg) translate3d(2px,-1px,0)}
+  100%{transform:rotate(0deg) translate3d(0,0,0)}
+}
+@keyframes introSweep{
+  from{transform:translate3d(-120%,0,0)}
+  to{transform:translate3d(120%,0,0)}
+}
 /* __ASSETS_CSS__ */
 </style>
 </head>
@@ -655,6 +934,33 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
 
 <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
 <div id="srAlert" class="sr-only" role="alert"></div>
+
+<div id="introSplash" class="intro-splash" role="dialog" aria-modal="true" aria-label="Bienvenue aux Caïmans 80" hidden>
+  <button type="button" id="introSkip" class="intro-skip glass btn-press" aria-label="Passer l’animation d’accueil">
+    <span>Passer</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+  <div class="intro-stage">
+    <div class="intro-mascot" aria-hidden="true">
+      <div class="intro-aura"></div>
+      <div class="intro-caiman-wave">
+        <i class="intro-caiman a-caiman"></i>
+      </div>
+      <i class="intro-fl fl-1 a-hibiscus"></i>
+      <i class="intro-fl fl-2 a-plumeria"></i>
+      <div class="intro-hello glass">
+        <span class="intro-hello-dot"></span>
+        <span>Coucou !</span>
+      </div>
+    </div>
+    <div class="intro-card glass">
+      <div class="intro-shine" aria-hidden="true"></div>
+      <p class="intro-kicker">Bienvenue</p>
+      <h2 class="intro-title">Akwaba aux <span class="intro-hl">Caïmans 80</span></h2>
+      <p class="intro-sub">Et profitez de la fête</p>
+    </div>
+  </div>
+</div>
 
 <!-- Order Sheet (Step 1: Entrée | Step 2: Plat + Accompagnement) -->
 <div class="sheet" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderTitle" aria-hidden="true">
@@ -1494,8 +1800,8 @@ addEventListener('resize',()=>{if(!rzRaf)rzRaf=requestAnimationFrame(()=>{rzRaf=
 if(Q.has('slide'))cur=Math.max(0,Math.min(SL.length-1,+Q.get('slide')||0));
 if(STILL)document.documentElement.classList.add('still');
 layout();setZ();cnt(cur);
-document.fonts.ready.then(()=>{
-  layout();
+
+function startDeckEntry(){
   const rv=[...document.querySelectorAll('.rv')];
   if(RM||NOAUTO){rv.forEach(e=>e.classList.remove('rv'));if(!STILL&&!NOAUTO)auto();return}
   const A=slides[cur],W=A.el.querySelector('.frame').getBoundingClientRect().width;
@@ -1504,8 +1810,60 @@ document.fonts.ready.then(()=>{
   entries.forEach(([key,o])=>A.layers[key].animate([{transform:`translate3d(${o*W}px,0,0)`},{transform:'translate3d(0,0,0)'}],{duration:900,easing:'cubic-bezier(.22,.8,.3,1)',fill:'backwards'}).finished.then(()=>{if(++doneAnim===entries.length)A.el.classList.remove('is-anim')}));
   rv.forEach((e,i)=>e.animate([{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:1000,delay:250+i*80,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'}).finished.then(()=>e.classList.remove('rv')));
   if(!Q.has('rec'))auto();
-});
-setTimeout(()=>document.querySelectorAll('.rv').forEach(e=>{e.getAnimations().forEach(a=>a.finish());e.classList.remove('rv')}),3000);
+}
+
+(function runIntro(){
+  const splash=document.getElementById('introSplash'),skipBtn=document.getElementById('introSkip');
+  let seen=false;
+  try{seen=sessionStorage.getItem('akwaba_intro_seen')==='1'}catch{}
+  const skipIntro=!splash||seen||STILL||NOAUTO||Q.has('rec')||Q.has('slide');
+  if(skipIntro){
+    document.fonts.ready.then(()=>{layout();startDeckEntry()});
+    return;
+  }
+
+  let closed=false,tMsg=0,tOut=0,tDone=0;
+  function dismiss(immediate=false){
+    if(closed)return;
+    closed=true;
+    clearTimeout(tMsg);clearTimeout(tOut);clearTimeout(tDone);
+    try{sessionStorage.setItem('akwaba_intro_seen','1')}catch{}
+    splash.classList.add('is-out');
+    tDone=setTimeout(()=>{
+      splash.hidden=true;
+      stage.inert=false;
+      uiRoot.inert=false;
+      layout();
+      startDeckEntry();
+    },immediate?180:(RM?200:300));
+  }
+
+  skipBtn.addEventListener('click',()=>dismiss(true));
+  addEventListener('keydown',e=>{if(!closed&&e.key==='Escape'){e.stopImmediatePropagation();dismiss(true)}},{capture:true});
+
+  stage.inert=true;
+  uiRoot.inert=true;
+  splash.hidden=false;
+
+  document.fonts.ready.then(()=>{
+    if(closed)return;
+    if(RM){
+      splash.classList.add('is-msg');
+      tOut=setTimeout(()=>dismiss(false),1800);
+      return;
+    }
+    requestAnimationFrame(()=>{
+      splash.classList.add('is-wave');
+      tMsg=setTimeout(()=>{
+        splash.classList.remove('is-wave');
+        splash.classList.add('is-msg');
+      },1350);
+      tOut=setTimeout(()=>dismiss(false),3250);
+    });
+  });
+})();
+
+setTimeout(()=>document.querySelectorAll('.rv').forEach(e=>{e.getAnimations().forEach(a=>a.finish());e.classList.remove('rv')}),6500);
 })();
 </script>
 </body>
