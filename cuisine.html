@@ -213,7 +213,7 @@ a{color:inherit;text-decoration:none}
   position:sticky;
   top:0;
   z-index:30;
-  padding:calc(12px + env(safe-area-inset-top,0px)) clamp(14px,3vw,32px) 10px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) clamp(12px,3vw,32px) 10px;
 }
 .topbar-inner{
   max-width:1380px;
@@ -221,28 +221,37 @@ a{color:inherit;text-decoration:none}
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:12px;
-  padding:8px 10px 8px 16px;
+  gap:8px;
+  padding:8px 8px 8px 12px;
   border-radius:26px;
 }
 .brand{
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:8px;
+  flex:1;
   min-width:0;
+  overflow:hidden;
 }
 .brand-flower{
-  width:28px;
-  height:28px;
+  width:24px;
+  height:24px;
   background-size:contain;
   background-position:center;
   background-repeat:no-repeat;
   flex:none;
 }
+.brand-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  min-width:0;
+}
 .brand-title{
   font-family:"Baloo 2",sans-serif;
   font-weight:800;
-  font-size:clamp(21px,2.8vw,28px);
+  font-size:19px;
   line-height:1;
   letter-spacing:-.02em;
   white-space:nowrap;
@@ -250,15 +259,16 @@ a{color:inherit;text-decoration:none}
 .brand-badge{
   display:inline-flex;
   align-items:center;
-  gap:6px;
-  padding:5px 11px;
+  gap:5px;
+  padding:0;
   border-radius:999px;
-  background:rgba(111,207,138,.14);
-  border:1px solid rgba(111,207,138,.36);
+  background:none;
+  border:none;
   color:#c5f5d4;
-  font-size:12px;
+  font-size:11px;
   font-weight:600;
   letter-spacing:.02em;
+  line-height:1.1;
   white-space:nowrap;
 }
 .live-dot{
@@ -300,7 +310,7 @@ a{color:inherit;text-decoration:none}
 .topbar-actions{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:5px;
   flex:none;
 }
 .pill-btn{
@@ -308,10 +318,11 @@ a{color:inherit;text-decoration:none}
   align-items:center;
   justify-content:center;
   gap:7px;
+  width:44px;
+  height:44px;
   min-height:44px;
   min-width:44px;
-  padding-inline-start:12px;
-  padding-inline-end:14px;
+  padding:0;
   border-radius:18px;
   font-size:13.5px;
   font-weight:600;
@@ -328,6 +339,36 @@ a{color:inherit;text-decoration:none}
 }
 .pill-btn .lbl{display:none}
 @media (min-width:640px){
+  .topbar-inner{
+    gap:12px;
+    padding:8px 10px 8px 16px;
+  }
+  .brand{gap:10px}
+  .brand-flower{width:28px;height:28px}
+  .brand-stack{
+    flex-direction:row;
+    align-items:center;
+    gap:10px;
+  }
+  .brand-title{font-size:clamp(22px,2.8vw,28px)}
+  .brand-badge{
+    padding:5px 11px;
+    background:rgba(111,207,138,.14);
+    border:1px solid rgba(111,207,138,.36);
+    font-size:12px;
+    gap:6px;
+  }
+  .topbar-actions{gap:8px}
+  .pill-btn{
+    width:auto;
+    padding-inline-start:12px;
+    padding-inline-end:14px;
+  }
+  .pill-btn--icon{
+    width:44px;
+    padding-inline-start:0;
+    padding-inline-end:0;
+  }
   .pill-btn .lbl{display:inline}
 }
 
@@ -974,6 +1015,9 @@ a{color:inherit;text-decoration:none}
   border-color:#fff;
   background:rgba(255,255,255,.14);
 }
+.auth-input.is-masked{
+  -webkit-text-security:disc;
+}
 .auth-input[aria-invalid="true"]{
   border-color:var(--coral);
 }
@@ -1021,11 +1065,13 @@ a{color:inherit;text-decoration:none}
   <div class="topbar-inner glass">
     <div class="brand">
       <span class="brand-flower a-hibiscus" aria-hidden="true"></span>
-      <span class="brand-title">La Carte</span>
-      <span class="brand-badge">
-        <span id="liveDot" class="live-dot" aria-hidden="true"></span>
-        <span>Cuisine Live</span>
-      </span>
+      <div class="brand-stack">
+        <span class="brand-title">La Carte</span>
+        <span class="brand-badge">
+          <span id="liveDot" class="live-dot" aria-hidden="true"></span>
+          <span>Cuisine Live</span>
+        </span>
+      </div>
     </div>
 
     <div class="topbar-meta" aria-live="off">
@@ -1166,7 +1212,7 @@ a{color:inherit;text-decoration:none}
     <div class="field-group">
       <label for="authKeyInput" class="field-label">Code d’accès</label>
       <div class="input-row">
-        <input id="authKeyInput" class="auth-input" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="authError">
+        <input id="authKeyInput" class="auth-input is-masked" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" data-lpignore="true" aria-describedby="authError">
         <button id="toggleVisBtn" type="button" class="toggle-vis btn-press" aria-label="Afficher le code d'accès" aria-pressed="false">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -1263,6 +1309,15 @@ a{color:inherit;text-decoration:none}
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .trim();
+  }
+
+  function tableKey(raw) {
+    return String(raw || "").trim().replace(/^table\s+/i, "").trim();
+  }
+
+  function formatTableLabel(raw) {
+    const key = tableKey(raw);
+    return key ? `Table ${key}` : "Table ?";
   }
 
   function dishAccent(label) {
@@ -1483,7 +1538,7 @@ a{color:inherit;text-decoration:none}
       const data = await res.json();
       if (!data.ok) throw new Error(data.message || "Mise à jour refusée.");
       showBoardAlert("");
-      announce(`Table ${state.orders[idx].table} passée en statut ${nextStatus}.`);
+      announce(`${formatTableLabel(state.orders[idx].table)} passée en statut ${nextStatus}.`);
     } catch (err) {
       const rollbackIdx = state.orders.findIndex((o) => o.row === rowNum);
       if (rollbackIdx >= 0) {
@@ -1578,11 +1633,12 @@ a{color:inherit;text-decoration:none}
     for (let i = 1; i <= maxTables; i++) tableMap.set(String(i), { active: 0, total: 0 });
 
     state.orders.forEach((o) => {
-      if (!o.table) return;
-      const entry = tableMap.get(o.table) || { active: 0, total: 0 };
+      const tKey = tableKey(o.table);
+      if (!tKey) return;
+      const entry = tableMap.get(tKey) || { active: 0, total: 0 };
       entry.total += 1;
       if (o.status !== "Servi") entry.active += 1;
-      tableMap.set(o.table, entry);
+      tableMap.set(tKey, entry);
     });
 
     const sortedKeys = [...tableMap.keys()].sort((a, b) => {
@@ -1630,11 +1686,11 @@ a{color:inherit;text-decoration:none}
 
     const filtered = state.orders
       .filter((o) => state.statusFilter === "ALL" || o.status === state.statusFilter)
-      .filter((o) => state.tableFilter === "ALL" || o.table === state.tableFilter)
+      .filter((o) => state.tableFilter === "ALL" || tableKey(o.table) === state.tableFilter)
       .filter((o) => !state.dishFilter || o.dish === state.dishFilter || o.side === state.dishFilter)
       .filter((o) => {
         if (!q) return true;
-        return norm(`${o.table} ${o.guest} ${o.dish} ${o.side}`).includes(q);
+        return norm(`${formatTableLabel(o.table)} ${o.guest} ${o.dish} ${o.side}`).includes(q);
       })
       .sort((a, b) => {
         const ra = rank[a.status] ?? 9;
@@ -1687,7 +1743,7 @@ a{color:inherit;text-decoration:none}
       tGroup.className = "ticket-table-group";
       const tBadge = document.createElement("span");
       tBadge.className = "table-badge";
-      tBadge.textContent = `Table ${o.table || "?"}`;
+      tBadge.textContent = formatTableLabel(o.table);
       const stepEl = document.createElement("span");
       stepEl.className = "ticket-step";
       stepEl.textContent = o.step.includes("1") ? "Étape 1 · Entrée" : "Étape 2 · Plat";
@@ -1770,7 +1826,7 @@ a{color:inherit;text-decoration:none}
         quickServeBtn.type = "button";
         quickServeBtn.className = "btn-secondary btn-press";
         quickServeBtn.setAttribute("aria-disabled", String(isBusy));
-        quickServeBtn.setAttribute("aria-label", `Marquer ${parsed.title} pour Table ${o.table} comme servi`);
+        quickServeBtn.setAttribute("aria-label", `Marquer ${parsed.title} pour ${formatTableLabel(o.table)} comme servi`);
         quickServeBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Servi</span>';
         quickServeBtn.addEventListener("click", () => updateOrderStatus(o.row, "Servi"));
 
@@ -1789,7 +1845,7 @@ a{color:inherit;text-decoration:none}
         backBtn.type = "button";
         backBtn.className = "btn-secondary btn-secondary--icon btn-press";
         backBtn.setAttribute("aria-disabled", String(isBusy));
-        backBtn.setAttribute("aria-label", `Remettre ${parsed.title} Table ${o.table} en attente`);
+        backBtn.setAttribute("aria-label", `Remettre ${parsed.title} ${formatTableLabel(o.table)} en attente`);
         backBtn.title = "Remettre en attente";
         backBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>';
         backBtn.addEventListener("click", () => updateOrderStatus(o.row, "En attente"));
@@ -1897,10 +1953,10 @@ a{color:inherit;text-decoration:none}
   });
 
   els.toggleVisBtn.addEventListener("click", () => {
-    const isPass = els.authKeyInput.type === "password";
-    els.authKeyInput.type = isPass ? "text" : "password";
-    els.toggleVisBtn.setAttribute("aria-pressed", String(isPass));
-    els.toggleVisBtn.setAttribute("aria-label", isPass ? "Masquer le code d'accès" : "Afficher le code d'accès");
+    const isMasked = els.authKeyInput.classList.toggle("is-masked");
+    const isVisible = !isMasked;
+    els.toggleVisBtn.setAttribute("aria-pressed", String(isVisible));
+    els.toggleVisBtn.setAttribute("aria-label", isVisible ? "Masquer le code d'accès" : "Afficher le code d'accès");
   });
 
   els.authForm.addEventListener("submit", async (e) => {
