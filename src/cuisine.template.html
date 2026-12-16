@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0907">
+<title>La Carte · Cuisine Live</title>
+<style>
+/* __FONTS_CSS__ */
+/* __DECOR_ASSETS_CSS__ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0907;
+  --glass-bg:rgba(255,255,255,.11);
+  --glass-sheet:rgba(26,20,17,.74);
+  --glass-surface:rgba(255,255,255,.08);
+  --glass-border:rgba(255,255,255,.24);
+  --glass-border-soft:rgba(255,255,255,.14);
+  --glass-shadow:0 18px 48px rgba(0,0,0,.45),inset 0 1px 0 0 rgba(255,255,255,.36),inset 0 -1px 0 0 rgba(0,0,0,.22);
+  --glass-shadow-sm:0 10px 28px rgba(0,0,0,.36),inset 0 1px 0 0 rgba(255,255,255,.32),inset 0 -1px 0 0 rgba(0,0,0,.18);
+  --ac:#6fcf8a;
+  --amber:#f0a04b;
+  --teal:#5ec4cf;
+  --coral:#ff7a3d;
+  --gold:#f2b705;
+  --text-muted:rgba(255,255,255,.72);
+  --text-dim:rgba(255,255,255,.52);
+}
+
+html,body{
+  min-height:100%;
+  background:var(--bg);
+  color:#fff;
+  font-family:"Poppins",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:contain;
+}
+
+button,input{
+  font:inherit;
+  color:inherit;
+  background:none;
+  border:none;
+  -webkit-tap-highlight-color:transparent;
+}
+button,a{cursor:pointer}
+button{user-select:none}
+a{color:inherit;text-decoration:none}
+
+:focus-visible{
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
+
+.sr-only{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  border:0;
+}
+
+/* Fond d'ambiance identique à La Carte */
+.ambient{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  overflow:hidden;
+}
+.ambient::before{
+  content:"";
+  position:absolute;
+  inset:-12%;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(111,207,138,.20) 0%, transparent 48%),
+    radial-gradient(circle at 88% 18%, rgba(240,160,75,.22) 0%, transparent 46%),
+    radial-gradient(circle at 75% 84%, rgba(94,196,207,.16) 0%, transparent 48%),
+    radial-gradient(circle at 18% 82%, rgba(255,122,61,.14) 0%, transparent 45%);
+}
+.ambient-sticker{
+  position:fixed;
+  pointer-events:none;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  opacity:.18;
+  z-index:0;
+}
+.ambient-sticker--tr{
+  top:-28px;
+  right:-24px;
+  width:210px;
+  height:210px;
+  transform:rotate(14deg);
+}
+.ambient-sticker--bl{
+  bottom:-36px;
+  left:-32px;
+  width:220px;
+  height:220px;
+  transform:rotate(-16deg);
+}
+
+/* Matériau Apple Liquid Glass */
+.glass{
+  position:relative;
+  background:var(--glass-bg);
+  backdrop-filter:blur(22px) saturate(185%);
+  -webkit-backdrop-filter:blur(22px) saturate(185%);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow-sm);
+}
+.glass::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,0) 100%);
+  pointer-events:none;
+  mix-blend-mode:overlay;
+}
+.glass-card{
+  position:relative;
+  background:rgba(28,22,19,.66);
+  backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+}
+.glass-card::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 42%,rgba(255,255,255,0) 100%);
+  pointer-events:none;
+  mix-blend-mode:overlay;
+}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass,.glass-card{background:rgba(22,17,15,.94)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .glass,.glass-card,.auth-sheet{
+    background:rgba(18,15,13,.96);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
+@media (prefers-contrast:more){
+  .glass,.glass-card,.auth-sheet{
+    background:rgba(14,11,9,.98);
+    border-color:rgba(255,255,255,.72);
+  }
+  .text-muted,.kpi-sub,.ticket-meta,.ticket-step{
+    color:rgba(255,255,255,.88);
+  }
+}
+
+/* Interactions & pression tactile */
+.btn-press{
+  transition-property:transform,background-color,border-color,opacity,box-shadow;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.btn-press:not(:disabled):not([aria-disabled="true"]):active{
+  transform:scale(0.96);
+}
+[aria-disabled="true"]{
+  opacity:.62;
+  cursor:progress;
+}
+
+@media (hover:hover) and (pointer:fine){
+  .glass-interactive:hover:not(:disabled):not([aria-disabled="true"]),
+  .btn-secondary:hover:not(:disabled):not([aria-disabled="true"]),
+  .table-pill:hover:not([aria-pressed="true"]),
+  .toggle-vis:hover{
+    background:rgba(255,255,255,.17);
+    border-color:rgba(255,255,255,.36);
+  }
+  .status-tab:hover:not([aria-selected="true"]){
+    color:#fff;
+    background:rgba(255,255,255,.08);
+  }
+  .kpi-card:hover{
+    border-color:rgba(255,255,255,.38);
+    background:rgba(34,27,23,.76);
+  }
+  .prep-chip:hover{
+    background:rgba(255,255,255,.16);
+    border-color:rgba(255,255,255,.34);
+  }
+  .prep-reset:hover{
+    background:rgba(111,207,138,.14);
+  }
+  .btn-primary:hover:not(:disabled):not([aria-disabled="true"]){
+    filter:brightness(1.06);
+  }
+}
+
+/* Header flottant */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:30;
+  padding:calc(12px + env(safe-area-inset-top,0px)) clamp(14px,3vw,32px) 10px;
+}
+.topbar-inner{
+  max-width:1380px;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:8px 10px 8px 16px;
+  border-radius:26px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.brand-flower{
+  width:28px;
+  height:28px;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  flex:none;
+}
+.brand-title{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:clamp(21px,2.8vw,28px);
+  line-height:1;
+  letter-spacing:-.02em;
+  white-space:nowrap;
+}
+.brand-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 11px;
+  border-radius:999px;
+  background:rgba(111,207,138,.14);
+  border:1px solid rgba(111,207,138,.36);
+  color:#c5f5d4;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+.live-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--ac);
+  box-shadow:0 0 10px var(--ac);
+  flex:none;
+  animation:livePulse 2.2s ease-in-out infinite;
+}
+.live-dot.is-paused{
+  background:var(--amber);
+  box-shadow:0 0 8px var(--amber);
+  animation:none;
+}
+.live-dot.is-error{
+  background:var(--coral);
+  box-shadow:0 0 8px var(--coral);
+  animation:none;
+}
+@keyframes livePulse{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.32);opacity:.65}
+}
+
+.topbar-meta{
+  display:none;
+  align-items:center;
+  gap:8px;
+  font-size:12.5px;
+  color:var(--text-muted);
+  font-variant-numeric:tabular-nums;
+}
+@media (min-width:860px){
+  .topbar-meta{display:flex}
+}
+
+.topbar-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.pill-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:44px;
+  min-width:44px;
+  padding-inline-start:12px;
+  padding-inline-end:14px;
+  border-radius:18px;
+  font-size:13.5px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.pill-btn--icon{
+  padding-inline-start:0;
+  padding-inline-end:0;
+}
+.pill-btn.is-active{
+  background:rgba(111,207,138,.18);
+  border-color:rgba(111,207,138,.52);
+  color:#d9fbe4;
+}
+.pill-btn .lbl{display:none}
+@media (min-width:640px){
+  .pill-btn .lbl{display:inline}
+}
+
+.icon-svg{
+  width:18px;
+  height:18px;
+  flex:none;
+}
+.is-spinning{
+  animation:spin 850ms linear infinite;
+}
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+
+/* Conteneur principal */
+.shell{
+  position:relative;
+  z-index:1;
+  max-width:1380px;
+  margin:0 auto;
+  padding:8px clamp(14px,3vw,32px) calc(40px + env(safe-area-inset-bottom,0px));
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.alert-banner{
+  display:none;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 16px;
+  border-radius:18px;
+  background:rgba(255,122,61,.16);
+  border:1px solid rgba(255,122,61,.45);
+  color:#ffd7c4;
+  font-size:13.5px;
+  font-weight:500;
+}
+.alert-banner.is-visible{display:flex}
+
+/* KPI Row */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+@media (max-width:620px){
+  .kpi-grid{gap:8px}
+}
+.kpi-card{
+  text-align:left;
+  padding:16px 18px;
+  border-radius:24px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  min-height:44px;
+  transition-property:transform,background-color,border-color,box-shadow;
+  transition-duration:180ms;
+  transition-timing-function:ease-out;
+}
+@media (max-width:620px){
+  .kpi-card{padding:12px 13px;border-radius:20px}
+}
+.kpi-card[aria-pressed="true"]{
+  border-color:rgba(255,255,255,.55);
+  box-shadow:0 16px 40px rgba(0,0,0,.48),inset 0 1px 0 0 rgba(255,255,255,.46);
+}
+.kpi-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.kpi-label{
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--text-muted);
+  letter-spacing:.01em;
+}
+.kpi-dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  flex:none;
+}
+.kpi-dot--wait{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.kpi-dot--prep{background:var(--teal);box-shadow:0 0 10px var(--teal)}
+.kpi-dot--done{background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.kpi-val{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:clamp(28px,4.5vw,42px);
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.kpi-sub{
+  font-size:12px;
+  color:var(--text-dim);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* Rail "À préparer" */
+.prep-panel{
+  padding:14px 16px;
+  border-radius:24px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.prep-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.prep-title{
+  font-size:12.5px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--text-muted);
+}
+.prep-reset{
+  min-height:44px;
+  padding:0 12px;
+  border-radius:999px;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--ac);
+}
+.prep-list{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.prep-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  padding-inline-start:12px;
+  padding-inline-end:14px;
+  border-radius:14px;
+  background:rgba(255,255,255,.08);
+  border:1px solid var(--glass-border-soft);
+  font-size:13.5px;
+  font-weight:500;
+  transition-property:transform,background-color,border-color;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.prep-chip[aria-pressed="true"]{
+  background:rgba(255,255,255,.20);
+  border-color:rgba(255,255,255,.58);
+}
+.prep-count{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:17px;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.prep-swatch{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  flex:none;
+}
+.prep-empty{
+  font-size:13.5px;
+  color:var(--text-dim);
+  padding:4px 0;
+}
+
+/* Barre filtres + recherche */
+.controls-panel{
+  padding:14px;
+  border-radius:26px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.controls-top{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.status-tabs{
+  display:inline-flex;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:4px;
+  border-radius:18px;
+  background:rgba(0,0,0,.28);
+  border:1px solid var(--glass-border-soft);
+}
+.status-tab{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:44px;
+  padding:0 14px;
+  border-radius:14px;
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--text-muted);
+  white-space:nowrap;
+  transition-property:transform,background-color,color,border-color;
+  transition-duration:160ms;
+  transition-timing-function:ease-out;
+}
+.status-tab[aria-selected="true"]{
+  background:rgba(255,255,255,.20);
+  color:#fff;
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.32);
+}
+.tab-badge{
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(255,255,255,.12);
+  font-size:11.5px;
+  font-variant-numeric:tabular-nums;
+}
+
+.search-wrap{
+  position:relative;
+  flex:1 1 250px;
+  max-width:380px;
+}
+.search-icon{
+  position:absolute;
+  left:14px;
+  top:50%;
+  transform:translateY(-50%);
+  width:18px;
+  height:18px;
+  color:var(--text-dim);
+  pointer-events:none;
+}
+.search-input{
+  width:100%;
+  min-height:46px;
+  padding:10px 44px 10px 42px;
+  border-radius:16px;
+  background:rgba(255,255,255,.08);
+  border:1px solid var(--glass-border-soft);
+  font-size:16px;
+  color:#fff;
+  transition-property:background-color,border-color;
+  transition-duration:160ms;
+  transition-timing-function:ease-out;
+}
+.search-input::placeholder{color:var(--text-dim)}
+.search-input:focus{
+  outline:none;
+  background:rgba(255,255,255,.13);
+  border-color:rgba(255,255,255,.52);
+}
+.search-clear{
+  position:absolute;
+  right:1px;
+  top:50%;
+  transform:translateY(-50%);
+  width:44px;
+  height:44px;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  border-radius:14px;
+  color:var(--text-muted);
+}
+.search-clear.is-visible{display:inline-flex}
+
+.table-strip{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  overflow-x:auto;
+  overscroll-behavior:contain;
+  padding-bottom:2px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.22) transparent;
+}
+.table-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:44px;
+  padding:0 13px;
+  border-radius:14px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--glass-border-soft);
+  font-size:13px;
+  font-weight:600;
+  color:var(--text-muted);
+  white-space:nowrap;
+  flex:none;
+  font-variant-numeric:tabular-nums;
+  transition-property:transform,background-color,border-color,color;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.table-pill[aria-pressed="true"]{
+  background:#fff;
+  color:#110d0a;
+  border-color:#fff;
+}
+.table-pill.has-active:not([aria-pressed="true"]){
+  border-color:rgba(240,160,75,.45);
+  color:#fff;
+}
+.table-count{
+  font-size:11.5px;
+  opacity:.78;
+}
+
+/* Grille de tickets */
+.tickets-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));
+  gap:14px;
+}
+.ticket{
+  padding:18px;
+  border-radius:26px;
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  overflow:hidden;
+  animation:ticketIn 300ms cubic-bezier(0.2,0,0,1) both;
+}
+@keyframes ticketIn{
+  from{opacity:0;transform:translateY(8px) scale(0.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.ticket-accent{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:4px;
+  opacity:.9;
+}
+.ticket.is-served{
+  opacity:.78;
+}
+.ticket.is-urgent{
+  border-color:rgba(255,122,61,.58);
+  box-shadow:0 18px 46px rgba(255,122,61,.16),inset 0 1px 0 0 rgba(255,255,255,.32);
+}
+
+.ticket-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.ticket-table-group{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.table-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:5px 12px;
+  border-radius:12px;
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.28);
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:16px;
+  line-height:1.1;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.ticket-step{
+  font-size:12px;
+  font-weight:600;
+  color:var(--text-muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.wait-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.09);
+  border:1px solid var(--glass-border-soft);
+  font-size:12px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  flex:none;
+}
+.wait-pill.is-warm{
+  background:rgba(240,160,75,.18);
+  border-color:rgba(240,160,75,.48);
+  color:#ffd7ad;
+}
+.wait-pill.is-late{
+  background:rgba(255,122,61,.22);
+  border-color:rgba(255,122,61,.60);
+  color:#ffd1bc;
+}
+.wait-pill.is-served{
+  background:rgba(111,207,138,.16);
+  border-color:rgba(111,207,138,.44);
+  color:#c5f5d4;
+}
+
+.ticket-body{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.dish-title{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:21px;
+  line-height:1.18;
+  letter-spacing:-.01em;
+}
+.dish-sub{
+  font-size:13px;
+  color:var(--text-muted);
+  margin-top:2px;
+}
+.side-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  align-self:flex-start;
+  padding:7px 12px;
+  border-radius:13px;
+  background:rgba(255,255,255,.08);
+  border:1px solid var(--glass-border-soft);
+  font-size:13.5px;
+  font-weight:600;
+}
+.side-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  flex:none;
+}
+
+.ticket-guest{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-top:4px;
+  font-size:13px;
+  color:var(--text-muted);
+}
+.guest-name{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-weight:600;
+  color:#fff;
+  min-width:0;
+}
+.guest-name span{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.source-tag{
+  padding:2px 8px;
+  border-radius:999px;
+  background:rgba(242,183,5,.18);
+  border:1px solid rgba(242,183,5,.42);
+  color:#ffe494;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.04em;
+  flex:none;
+}
+.ticket-meta{
+  font-size:12px;
+  color:var(--text-dim);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+
+.ticket-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:auto;
+  padding-top:4px;
+}
+.btn-primary{
+  flex:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:46px;
+  padding-inline-start:14px;
+  padding-inline-end:16px;
+  border-radius:15px;
+  font-size:14px;
+  font-weight:700;
+  color:#110d0a;
+  background:#fff;
+  border:1px solid transparent;
+  box-shadow:0 8px 20px rgba(0,0,0,.28);
+  transition-property:transform,filter,opacity,background-color;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.btn-primary--prep{
+  background:linear-gradient(135deg,#ffd08a 0%,#f0a04b 100%);
+}
+.btn-primary--serve{
+  background:linear-gradient(135deg,#9ce7b3 0%,#6fcf8a 100%);
+}
+.btn-secondary{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:46px;
+  min-width:46px;
+  padding-inline-start:12px;
+  padding-inline-end:14px;
+  border-radius:15px;
+  background:rgba(255,255,255,.09);
+  border:1px solid var(--glass-border-soft);
+  font-size:13.5px;
+  font-weight:600;
+  transition-property:transform,background-color,border-color,opacity;
+  transition-duration:150ms;
+  transition-timing-function:ease-out;
+}
+.btn-secondary--icon{
+  padding-inline-start:0;
+  padding-inline-end:0;
+}
+
+/* État vide */
+.empty-state{
+  padding:48px 24px;
+  border-radius:26px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+.empty-title{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:22px;
+}
+.empty-copy{
+  max-width:420px;
+  font-size:14px;
+  color:var(--text-muted);
+  line-height:1.5;
+}
+
+/* Portail d'authentification */
+.auth-overlay{
+  position:fixed;
+  inset:0;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(8,6,5,.78);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.auth-overlay[hidden]{display:none}
+.auth-sheet{
+  width:100%;
+  max-width:420px;
+  padding:24px;
+  border-radius:28px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.auth-head{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.auth-title{
+  font-family:"Baloo 2",sans-serif;
+  font-weight:800;
+  font-size:24px;
+  line-height:1.1;
+}
+.auth-desc{
+  font-size:14px;
+  color:var(--text-muted);
+  line-height:1.45;
+}
+.field-group{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.field-label{
+  font-size:13.5px;
+  font-weight:600;
+}
+.input-row{
+  position:relative;
+  display:flex;
+  align-items:center;
+}
+.auth-input{
+  width:100%;
+  min-height:48px;
+  padding:10px 48px 10px 14px;
+  border-radius:14px;
+  background:rgba(255,255,255,.09);
+  border:1px solid var(--glass-border);
+  font-size:16px;
+  color:#fff;
+}
+.auth-input:focus{
+  outline:none;
+  border-color:#fff;
+  background:rgba(255,255,255,.14);
+}
+.auth-input[aria-invalid="true"]{
+  border-color:var(--coral);
+}
+.toggle-vis{
+  position:absolute;
+  right:2px;
+  width:44px;
+  height:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:12px;
+  color:var(--text-muted);
+}
+.form-error{
+  min-height:20px;
+  font-size:13px;
+  font-weight:500;
+  color:#ff9e74;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .live-dot,.is-spinning,.ticket{animation:none !important}
+  .btn-press,.kpi-card,.prep-chip,.status-tab,.search-input,.table-pill,.btn-primary,.btn-secondary{
+    transition-property:opacity;
+    transition-duration:200ms;
+    transition-timing-function:ease-out;
+  }
+  .btn-press:not(:disabled):not([aria-disabled="true"]):active{
+    transform:none;
+    opacity:.82;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true"></div>
+<div class="ambient-sticker ambient-sticker--tr a-hibiscus" aria-hidden="true"></div>
+<div class="ambient-sticker ambient-sticker--bl a-plumeria" aria-hidden="true"></div>
+
+<div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
+
+<header id="appHeader" class="topbar">
+  <div class="topbar-inner glass">
+    <div class="brand">
+      <span class="brand-flower a-hibiscus" aria-hidden="true"></span>
+      <span class="brand-title">La Carte</span>
+      <span class="brand-badge">
+        <span id="liveDot" class="live-dot" aria-hidden="true"></span>
+        <span>Cuisine Live</span>
+      </span>
+    </div>
+
+    <div class="topbar-meta" aria-live="off">
+      <span id="syncText">En attente de connexion…</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="soundBtn" type="button" class="pill-btn glass glass-interactive btn-press" aria-pressed="false" aria-label="Activer l'alerte sonore des nouvelles commandes">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span class="lbl" id="soundLabel">Son off</span>
+      </button>
+
+      <button id="refreshBtn" type="button" class="pill-btn glass glass-interactive btn-press" aria-label="Actualiser les commandes">
+        <svg id="refreshIcon" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span class="lbl">Actualiser</span>
+      </button>
+
+      <a href="index.html" class="pill-btn glass glass-interactive btn-press" aria-label="Ouvrir la carte menu">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span class="lbl">Menu</span>
+      </a>
+
+      <button id="logoutBtn" type="button" class="pill-btn pill-btn--icon glass glass-interactive btn-press" aria-label="Verrouiller l'accès cuisine" title="Verrouiller l'accès">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="appShell" class="shell">
+  <div id="boardAlert" class="alert-banner" role="alert" aria-live="assertive"></div>
+
+  <section class="kpi-grid" aria-label="Indicateurs de service">
+    <button type="button" id="kpiWaitBtn" class="kpi-card glass-card btn-press" aria-pressed="true" data-filter="En attente">
+      <div class="kpi-top">
+        <span class="kpi-label">À faire</span>
+        <span class="kpi-dot kpi-dot--wait" aria-hidden="true"></span>
+      </div>
+      <div id="kpiWaitVal" class="kpi-val">0</div>
+      <div id="kpiWaitSub" class="kpi-sub">Aucune attente</div>
+    </button>
+
+    <button type="button" id="kpiPrepBtn" class="kpi-card glass-card btn-press" aria-pressed="false" data-filter="En préparation">
+      <div class="kpi-top">
+        <span class="kpi-label">En cuisine</span>
+        <span class="kpi-dot kpi-dot--prep" aria-hidden="true"></span>
+      </div>
+      <div id="kpiPrepVal" class="kpi-val">0</div>
+      <div id="kpiPrepSub" class="kpi-sub">Assiettes en cours</div>
+    </button>
+
+    <button type="button" id="kpiDoneBtn" class="kpi-card glass-card btn-press" aria-pressed="false" data-filter="Servi">
+      <div class="kpi-top">
+        <span class="kpi-label">Servies</span>
+        <span class="kpi-dot kpi-dot--done" aria-hidden="true"></span>
+      </div>
+      <div id="kpiDoneVal" class="kpi-val">0</div>
+      <div id="kpiDoneSub" class="kpi-sub">0 % du total</div>
+    </button>
+  </section>
+
+  <section class="prep-panel glass-card" aria-label="Cumul à préparer">
+    <div class="prep-head">
+      <h2 class="prep-title">Cumul actif en cuisine</h2>
+      <button id="clearDishBtn" type="button" class="prep-reset btn-press" hidden>Tout afficher</button>
+    </div>
+    <div id="prepList" class="prep-list">
+      <span class="prep-empty">Aucune assiette active pour le moment.</span>
+    </div>
+  </section>
+
+  <section class="controls-panel glass-card" aria-label="Filtres des commandes">
+    <div class="controls-top">
+      <div class="status-tabs" role="tablist" aria-label="Filtrer par statut">
+        <button type="button" role="tab" class="status-tab btn-press" data-status="En attente" aria-selected="true">
+          <span>À faire</span><span class="tab-badge" id="tabBadgeWait">0</span>
+        </button>
+        <button type="button" role="tab" class="status-tab btn-press" data-status="En préparation" aria-selected="false">
+          <span>En prépa</span><span class="tab-badge" id="tabBadgePrep">0</span>
+        </button>
+        <button type="button" role="tab" class="status-tab btn-press" data-status="Servi" aria-selected="false">
+          <span>Servies</span><span class="tab-badge" id="tabBadgeDone">0</span>
+        </button>
+        <button type="button" role="tab" class="status-tab btn-press" data-status="ALL" aria-selected="false">
+          <span>Toutes</span><span class="tab-badge" id="tabBadgeAll">0</span>
+        </button>
+      </div>
+
+      <div class="search-wrap">
+        <label for="searchInput" class="sr-only">Rechercher un invité, un plat ou une table</label>
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="Invité, plat, table…" autocomplete="off">
+        <button id="clearSearchBtn" type="button" class="search-clear btn-press" aria-label="Effacer la recherche">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="tableStrip" class="table-strip" aria-label="Filtrer par table"></div>
+  </section>
+
+  <section id="ticketsSection" aria-label="Commandes en direct">
+    <div id="ticketsGrid" class="tickets-grid"></div>
+  </section>
+</main>
+
+<div id="authGate" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form id="authForm" class="auth-sheet glass-card" novalidate>
+    <div class="auth-head">
+      <span class="brand-flower a-plumeria" aria-hidden="true"></span>
+      <div>
+        <h1 id="authTitle" class="auth-title">Accès Cuisine Live</h1>
+      </div>
+    </div>
+    <p class="auth-desc">Saisis le code d’accès administrateur pour afficher les commandes en direct depuis Google Sheets.</p>
+
+    <div class="field-group">
+      <label for="authKeyInput" class="field-label">Code d’accès</label>
+      <div class="input-row">
+        <input id="authKeyInput" class="auth-input" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="authError">
+        <button id="toggleVisBtn" type="button" class="toggle-vis btn-press" aria-label="Afficher le code d'accès" aria-pressed="false">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+      <div id="authError" class="form-error" role="alert" aria-live="assertive"></div>
+    </div>
+
+    <button id="authSubmitBtn" type="submit" class="btn-primary btn-primary--serve btn-press">
+      <span>Ouvrir le suivi cuisine</span>
+    </button>
+  </form>
+</div>
+
+<script>
+(() => {
+  const API_URL = "https://script.google.com/macros/s/AKfycbw6fLvZyTu9s5MfAAhUfZHO4zez7cMPeuanHRTK4Lt7uxNVo2pkEsNnr9fwiJruoVnK/exec";
+  const STORAGE_KEY = "akwaba_cuisine_k";
+  const POLL_MS = 10000;
+
+  const DISH_COLORS = [
+    ["jardin", "#6fcf8a"],
+    ["poulet", "#f0a04b"],
+    ["poisson", "#5ec4cf"],
+    ["atti", "#e8d49a"],
+    ["alloco", "#ff7a3d"],
+    ["frites", "#ffc83d"],
+    ["riz", "#f2b705"]
+  ];
+
+  const state = {
+    adminKey: "",
+    orders: [],
+    config: { nbTables: 15 },
+    serverOffsetMs: 0,
+    statusFilter: "En attente",
+    tableFilter: "ALL",
+    dishFilter: "",
+    search: "",
+    soundOn: false,
+    fetching: false,
+    pendingRows: new Set(),
+    seenMaxRow: 0,
+    initialized: false,
+    pollTimer: 0,
+    clockTimer: 0,
+    audioCtx: null
+  };
+
+  const els = {
+    appHeader: document.getElementById("appHeader"),
+    appShell: document.getElementById("appShell"),
+    srStatus: document.getElementById("srStatus"),
+    liveDot: document.getElementById("liveDot"),
+    syncText: document.getElementById("syncText"),
+    soundBtn: document.getElementById("soundBtn"),
+    soundLabel: document.getElementById("soundLabel"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    refreshIcon: document.getElementById("refreshIcon"),
+    logoutBtn: document.getElementById("logoutBtn"),
+    boardAlert: document.getElementById("boardAlert"),
+    kpiWaitBtn: document.getElementById("kpiWaitBtn"),
+    kpiPrepBtn: document.getElementById("kpiPrepBtn"),
+    kpiDoneBtn: document.getElementById("kpiDoneBtn"),
+    kpiWaitVal: document.getElementById("kpiWaitVal"),
+    kpiWaitSub: document.getElementById("kpiWaitSub"),
+    kpiPrepVal: document.getElementById("kpiPrepVal"),
+    kpiPrepSub: document.getElementById("kpiPrepSub"),
+    kpiDoneVal: document.getElementById("kpiDoneVal"),
+    kpiDoneSub: document.getElementById("kpiDoneSub"),
+    prepList: document.getElementById("prepList"),
+    clearDishBtn: document.getElementById("clearDishBtn"),
+    tabBadgeWait: document.getElementById("tabBadgeWait"),
+    tabBadgePrep: document.getElementById("tabBadgePrep"),
+    tabBadgeDone: document.getElementById("tabBadgeDone"),
+    tabBadgeAll: document.getElementById("tabBadgeAll"),
+    searchInput: document.getElementById("searchInput"),
+    clearSearchBtn: document.getElementById("clearSearchBtn"),
+    tableStrip: document.getElementById("tableStrip"),
+    ticketsGrid: document.getElementById("ticketsGrid"),
+    authGate: document.getElementById("authGate"),
+    authForm: document.getElementById("authForm"),
+    authKeyInput: document.getElementById("authKeyInput"),
+    authError: document.getElementById("authError"),
+    authSubmitBtn: document.getElementById("authSubmitBtn"),
+    toggleVisBtn: document.getElementById("toggleVisBtn")
+  };
+
+  function norm(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  }
+
+  function dishAccent(label) {
+    const n = norm(label);
+    for (const [needle, color] of DISH_COLORS) {
+      if (n.includes(needle)) return color;
+    }
+    return "#6fcf8a";
+  }
+
+  function splitDishLabel(label) {
+    const str = String(label || "").trim();
+    const m = str.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+    if (!m) return { title: str || "Plat", sub: "" };
+    return { title: m[1].trim(), sub: m[2].trim() };
+  }
+
+  function shortLabel(label) {
+    const { title, sub } = splitDishLabel(label);
+    return sub || title;
+  }
+
+  function formatWait(ts) {
+    if (!ts) return { text: "À l'instant", cls: "" };
+    const now = Date.now() + state.serverOffsetMs;
+    const mins = Math.max(0, Math.floor((now - ts) / 60000));
+    const text = mins < 1 ? "< 1 min" : `${mins} min`;
+    const cls = mins >= 15 ? "is-late" : mins >= 10 ? "is-warm" : "";
+    return { text, cls, mins };
+  }
+
+  function formatClock(ts) {
+    if (!ts) return "—";
+    const d = new Date(ts);
+    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function formatSyncClock() {
+    return new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function announce(msg) {
+    els.srStatus.textContent = msg;
+  }
+
+  function showBoardAlert(msg) {
+    if (!msg) {
+      els.boardAlert.textContent = "";
+      els.boardAlert.classList.remove("is-visible");
+      return;
+    }
+    els.boardAlert.textContent = msg;
+    els.boardAlert.classList.add("is-visible");
+  }
+
+  function setShellInert(locked) {
+    if (locked) {
+      els.appHeader.setAttribute("inert", "");
+      els.appShell.setAttribute("inert", "");
+    } else {
+      els.appHeader.removeAttribute("inert");
+      els.appShell.removeAttribute("inert");
+    }
+  }
+
+  function openAuthGate(errorMsg) {
+    stopTimers();
+    setShellInert(true);
+    els.authGate.hidden = false;
+    els.authError.textContent = errorMsg || "";
+    els.authKeyInput.setAttribute("aria-invalid", errorMsg ? "true" : "false");
+    requestAnimationFrame(() => els.authKeyInput.focus());
+  }
+
+  function closeAuthGate() {
+    els.authGate.hidden = true;
+    els.authError.textContent = "";
+    els.authKeyInput.setAttribute("aria-invalid", "false");
+    setShellInert(false);
+  }
+
+  function spinnerSvg() {
+    return '<svg class="icon-svg is-spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity="0.28"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"></path></svg>';
+  }
+
+  function setAuthSubmitting(busy) {
+    els.authSubmitBtn.setAttribute("aria-disabled", busy ? "true" : "false");
+    els.authSubmitBtn.innerHTML = busy
+      ? `${spinnerSvg()}<span>Vérification…</span>`
+      : "<span>Ouvrir le suivi cuisine</span>";
+  }
+
+  function playChime() {
+    if (!state.soundOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!state.audioCtx) state.audioCtx = new Ctx();
+      if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+      const ctx = state.audioCtx;
+      const now = ctx.currentTime;
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.34);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.35);
+      });
+    } catch (_) {}
+  }
+
+  function updateSoundUi() {
+    els.soundBtn.setAttribute("aria-pressed", String(state.soundOn));
+    els.soundBtn.classList.toggle("is-active", state.soundOn);
+    els.soundLabel.textContent = state.soundOn ? "Son actif" : "Son off";
+    els.soundBtn.setAttribute(
+      "aria-label",
+      state.soundOn ? "Couper l'alerte sonore des nouvelles commandes" : "Activer l'alerte sonore des nouvelles commandes"
+    );
+    els.soundBtn.querySelector("svg").innerHTML = state.soundOn
+      ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
+      : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+  }
+
+  async function fetchOrders({ manual = false, fromAuth = false } = {}) {
+    if (!state.adminKey || state.fetching) return false;
+    state.fetching = true;
+    els.refreshBtn.setAttribute("aria-disabled", "true");
+    els.refreshIcon.classList.add("is-spinning");
+
+    try {
+      const url = `${API_URL}?action=admin_orders&k=${encodeURIComponent(state.adminKey)}&_=${Date.now()}`;
+      const res = await fetch(url, { cache: "no-store" });
+      const data = await res.json();
+
+      if (!data.ok || !data.admin) {
+        sessionStorage.removeItem(STORAGE_KEY);
+        state.adminKey = "";
+        openAuthGate("Code invalide ou expiré. Vérifie la clé admin.");
+        return false;
+      }
+
+      if (typeof data.serverTime === "number") {
+        state.serverOffsetMs = data.serverTime - Date.now();
+      }
+      if (data.config) state.config = data.config;
+
+      const incoming = Array.isArray(data.orders) ? data.orders : [];
+      const merged = incoming.map((o) => {
+        if (state.pendingRows.has(o.row)) {
+          const local = state.orders.find((x) => x.row === o.row);
+          if (local) return local;
+        }
+        return o;
+      });
+
+      const maxRow = merged.reduce((m, o) => Math.max(m, o.row), 0);
+      const newPending = merged.filter((o) => o.row > state.seenMaxRow && o.status === "En attente");
+      if (state.initialized && newPending.length > 0) {
+        playChime();
+        announce(`${newPending.length} nouvelle${newPending.length > 1 ? "s" : ""} commande${newPending.length > 1 ? "s" : ""} en attente.`);
+      }
+      state.seenMaxRow = Math.max(state.seenMaxRow, maxRow);
+      state.initialized = true;
+      state.orders = merged;
+
+      showBoardAlert("");
+      els.liveDot.classList.remove("is-error");
+      els.liveDot.classList.toggle("is-paused", document.hidden);
+      els.syncText.textContent = `Sync ${formatSyncClock()}`;
+
+      if (fromAuth) closeAuthGate();
+      renderAll();
+      if (manual) announce("Commandes actualisées.");
+      return true;
+    } catch (_) {
+      els.liveDot.classList.add("is-error");
+      showBoardAlert("Impossible de joindre Google Sheets pour le moment. Vérifie la connexion.");
+      if (fromAuth) {
+        openAuthGate("Erreur réseau lors de la vérification du code.");
+      }
+      return false;
+    } finally {
+      state.fetching = false;
+      els.refreshBtn.setAttribute("aria-disabled", "false");
+      els.refreshIcon.classList.remove("is-spinning");
+    }
+  }
+
+  async function updateOrderStatus(rowNum, nextStatus) {
+    const idx = state.orders.findIndex((o) => o.row === rowNum);
+    if (idx < 0 || state.pendingRows.has(rowNum)) return;
+
+    const prevStatus = state.orders[idx].status;
+    if (prevStatus === nextStatus) return;
+
+    state.pendingRows.add(rowNum);
+    state.orders[idx] = { ...state.orders[idx], status: nextStatus };
+    renderAll();
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "admin_set_status",
+          k: state.adminKey,
+          row: rowNum,
+          status: nextStatus
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "Mise à jour refusée.");
+      showBoardAlert("");
+      announce(`Table ${state.orders[idx].table} passée en statut ${nextStatus}.`);
+    } catch (err) {
+      const rollbackIdx = state.orders.findIndex((o) => o.row === rowNum);
+      if (rollbackIdx >= 0) {
+        state.orders[rollbackIdx] = { ...state.orders[rollbackIdx], status: prevStatus };
+      }
+      showBoardAlert(err && err.message ? err.message : "Échec de la mise à jour vers Google Sheets.");
+    } finally {
+      state.pendingRows.delete(rowNum);
+      renderAll();
+    }
+  }
+
+  function renderKPIs() {
+    const wait = state.orders.filter((o) => o.status === "En attente");
+    const prep = state.orders.filter((o) => o.status === "En préparation");
+    const done = state.orders.filter((o) => o.status === "Servi");
+    const total = state.orders.length;
+
+    els.kpiWaitVal.textContent = String(wait.length);
+    els.kpiPrepVal.textContent = String(prep.length);
+    els.kpiDoneVal.textContent = String(done.length);
+
+    if (wait.length > 0) {
+      const oldest = wait.reduce((min, o) => (o.timestamp && o.timestamp < min ? o.timestamp : min), wait[0].timestamp || 0);
+      const w = formatWait(oldest);
+      els.kpiWaitSub.textContent = oldest ? `Plus ancienne : ${w.text}` : `${wait.length} à lancer`;
+    } else {
+      els.kpiWaitSub.textContent = "File vide";
+    }
+
+    els.kpiPrepSub.textContent = prep.length > 0 ? `${prep.length} en dressage` : "Aucune en cours";
+    const pct = total > 0 ? Math.round((done.length / total) * 100) : 0;
+    els.kpiDoneSub.textContent = `${pct} % sur ${total}`;
+
+    els.tabBadgeWait.textContent = String(wait.length);
+    els.tabBadgePrep.textContent = String(prep.length);
+    els.tabBadgeDone.textContent = String(done.length);
+    els.tabBadgeAll.textContent = String(total);
+
+    [els.kpiWaitBtn, els.kpiPrepBtn, els.kpiDoneBtn].forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(state.statusFilter === btn.dataset.filter));
+    });
+    document.querySelectorAll(".status-tab").forEach((tab) => {
+      tab.setAttribute("aria-selected", String(state.statusFilter === tab.dataset.status));
+    });
+  }
+
+  function renderPrepSummary() {
+    const active = state.orders.filter((o) => o.status !== "Servi");
+    const counts = new Map();
+
+    active.forEach((o) => {
+      if (o.dish) counts.set(o.dish, (counts.get(o.dish) || 0) + 1);
+      if (o.side && o.side !== "—") counts.set(o.side, (counts.get(o.side) || 0) + 1);
+    });
+
+    els.clearDishBtn.hidden = !state.dishFilter;
+
+    if (counts.size === 0) {
+      els.prepList.innerHTML = '<span class="prep-empty">Tout est servi pour le moment.</span>';
+      return;
+    }
+
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    els.prepList.innerHTML = "";
+    entries.forEach(([label, qty]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "prep-chip btn-press";
+      btn.setAttribute("aria-pressed", String(state.dishFilter === label));
+      const dot = document.createElement("span");
+      dot.className = "prep-swatch";
+      dot.style.background = dishAccent(label);
+      const num = document.createElement("span");
+      num.className = "prep-count";
+      num.textContent = `${qty}×`;
+      const txt = document.createElement("span");
+      txt.textContent = shortLabel(label);
+      btn.append(dot, num, txt);
+      btn.addEventListener("click", () => {
+        state.dishFilter = state.dishFilter === label ? "" : label;
+        renderPrepSummary();
+        renderTickets();
+      });
+      els.prepList.appendChild(btn);
+    });
+  }
+
+  function renderTableStrip() {
+    const tableMap = new Map();
+    const maxTables = Math.max(1, Number(state.config.nbTables) || 15);
+    for (let i = 1; i <= maxTables; i++) tableMap.set(String(i), { active: 0, total: 0 });
+
+    state.orders.forEach((o) => {
+      if (!o.table) return;
+      const entry = tableMap.get(o.table) || { active: 0, total: 0 };
+      entry.total += 1;
+      if (o.status !== "Servi") entry.active += 1;
+      tableMap.set(o.table, entry);
+    });
+
+    const sortedKeys = [...tableMap.keys()].sort((a, b) => {
+      const na = Number(a), nb = Number(b);
+      if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+      return a.localeCompare(b, "fr");
+    });
+
+    els.tableStrip.innerHTML = "";
+    const makePill = (val, label, count, hasActive) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `table-pill btn-press${hasActive ? " has-active" : ""}`;
+      btn.setAttribute("aria-pressed", String(state.tableFilter === val));
+      const lbl = document.createElement("span");
+      lbl.textContent = label;
+      btn.appendChild(lbl);
+      if (count > 0) {
+        const badge = document.createElement("span");
+        badge.className = "table-count";
+        badge.textContent = String(count);
+        btn.appendChild(badge);
+      }
+      btn.addEventListener("click", () => {
+        state.tableFilter = val;
+        renderTableStrip();
+        renderTickets();
+      });
+      return btn;
+    };
+
+    const totalActive = state.orders.filter((o) => o.status !== "Servi").length;
+    els.tableStrip.appendChild(makePill("ALL", "Toutes tables", totalActive, totalActive > 0));
+
+    sortedKeys.forEach((t) => {
+      const info = tableMap.get(t);
+      if (info.total === 0 && state.tableFilter !== t) return;
+      els.tableStrip.appendChild(makePill(t, `Table ${t}`, info.active, info.active > 0));
+    });
+  }
+
+  function renderTickets() {
+    const q = norm(state.search);
+    const rank = { "En attente": 0, "En préparation": 1, "Servi": 2 };
+
+    const filtered = state.orders
+      .filter((o) => state.statusFilter === "ALL" || o.status === state.statusFilter)
+      .filter((o) => state.tableFilter === "ALL" || o.table === state.tableFilter)
+      .filter((o) => !state.dishFilter || o.dish === state.dishFilter || o.side === state.dishFilter)
+      .filter((o) => {
+        if (!q) return true;
+        return norm(`${o.table} ${o.guest} ${o.dish} ${o.side}`).includes(q);
+      })
+      .sort((a, b) => {
+        const ra = rank[a.status] ?? 9;
+        const rb = rank[b.status] ?? 9;
+        if (ra !== rb) return ra - rb;
+        if (ra === 2) return (b.timestamp || 0) - (a.timestamp || 0);
+        return (a.timestamp || 0) - (b.timestamp || 0);
+      });
+
+    els.ticketsGrid.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const box = document.createElement("div");
+      box.className = "empty-state glass-card";
+      box.style.gridColumn = "1 / -1";
+      const title = document.createElement("div");
+      title.className = "empty-title";
+      title.textContent = state.orders.length === 0
+        ? "Aucune commande reçue pour l'instant"
+        : "Aucune commande ne correspond à ce filtre";
+      const copy = document.createElement("p");
+      copy.className = "empty-copy";
+      copy.textContent = state.orders.length === 0
+        ? "Dès qu'un invité validera une entrée ou un plat depuis La Carte, son ticket apparaîtra automatiquement ici."
+        : "Réinitialise la recherche, le plat ou la table sélectionnée pour afficher les autres tickets.";
+      box.append(title, copy);
+      els.ticketsGrid.appendChild(box);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    filtered.forEach((o) => {
+      const card = document.createElement("article");
+      const accent = dishAccent(o.dish);
+      const wait = formatWait(o.timestamp);
+      const isServed = o.status === "Servi";
+      const isBusy = state.pendingRows.has(o.row);
+
+      card.className = `ticket glass-card${isServed ? " is-served" : ""}${!isServed && wait.cls === "is-late" ? " is-urgent" : ""}`;
+
+      const stripe = document.createElement("div");
+      stripe.className = "ticket-accent";
+      stripe.style.background = accent;
+      card.appendChild(stripe);
+
+      // En-tête : Table + Étape + Chrono d'attente
+      const head = document.createElement("div");
+      head.className = "ticket-head";
+      const tGroup = document.createElement("div");
+      tGroup.className = "ticket-table-group";
+      const tBadge = document.createElement("span");
+      tBadge.className = "table-badge";
+      tBadge.textContent = `Table ${o.table || "?"}`;
+      const stepEl = document.createElement("span");
+      stepEl.className = "ticket-step";
+      stepEl.textContent = o.step.includes("1") ? "Étape 1 · Entrée" : "Étape 2 · Plat";
+      tGroup.append(tBadge, stepEl);
+
+      const waitBadge = document.createElement("span");
+      waitBadge.className = `wait-pill ${isServed ? "is-served" : wait.cls}`;
+      waitBadge.textContent = isServed ? "Servi" : wait.text;
+      head.append(tGroup, waitBadge);
+      card.appendChild(head);
+
+      // Corps : Plat + Accompagnement + Invité
+      const body = document.createElement("div");
+      body.className = "ticket-body";
+      const parsed = splitDishLabel(o.dish);
+      const dTitle = document.createElement("div");
+      dTitle.className = "dish-title";
+      dTitle.textContent = parsed.title;
+      body.appendChild(dTitle);
+
+      if (parsed.sub) {
+        const dSub = document.createElement("div");
+        dSub.className = "dish-sub";
+        dSub.textContent = parsed.sub;
+        body.appendChild(dSub);
+      }
+
+      if (o.side && o.side !== "—") {
+        const sPill = document.createElement("div");
+        sPill.className = "side-pill";
+        const sDot = document.createElement("span");
+        sDot.className = "side-dot";
+        sDot.style.background = dishAccent(o.side);
+        const sText = document.createElement("span");
+        sText.textContent = `+ ${shortLabel(o.side)}`;
+        sPill.append(sDot, sText);
+        body.appendChild(sPill);
+      }
+
+      const guestRow = document.createElement("div");
+      guestRow.className = "ticket-guest";
+      const gName = document.createElement("span");
+      gName.className = "guest-name";
+      gName.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
+      const gText = document.createElement("span");
+      gText.textContent = o.guest || "Invité";
+      gName.appendChild(gText);
+      guestRow.appendChild(gName);
+
+      if (o.source === "ADMIN") {
+        const srcTag = document.createElement("span");
+        srcTag.className = "source-tag";
+        srcTag.textContent = "ADMIN";
+        guestRow.appendChild(srcTag);
+      }
+
+      const timeEl = document.createElement("span");
+      timeEl.className = "ticket-meta";
+      timeEl.textContent = formatClock(o.timestamp);
+      guestRow.appendChild(timeEl);
+
+      body.appendChild(guestRow);
+      card.appendChild(body);
+
+      // Boutons d'action statut
+      const actions = document.createElement("div");
+      actions.className = "ticket-actions";
+
+      if (o.status === "En attente") {
+        const prepBtn = document.createElement("button");
+        prepBtn.type = "button";
+        prepBtn.className = "btn-primary btn-primary--prep btn-press";
+        prepBtn.setAttribute("aria-disabled", String(isBusy));
+        prepBtn.innerHTML = isBusy
+          ? `${spinnerSvg()}<span>Envoi…</span>`
+          : '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M4.93 4.93l2.83 2.83"></path><path d="M16.24 16.24l2.83 2.83"></path><circle cx="12" cy="12" r="4"></circle></svg><span>En préparation</span>';
+        prepBtn.addEventListener("click", () => updateOrderStatus(o.row, "En préparation"));
+
+        const quickServeBtn = document.createElement("button");
+        quickServeBtn.type = "button";
+        quickServeBtn.className = "btn-secondary btn-press";
+        quickServeBtn.setAttribute("aria-disabled", String(isBusy));
+        quickServeBtn.setAttribute("aria-label", `Marquer ${parsed.title} pour Table ${o.table} comme servi`);
+        quickServeBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Servi</span>';
+        quickServeBtn.addEventListener("click", () => updateOrderStatus(o.row, "Servi"));
+
+        actions.append(prepBtn, quickServeBtn);
+      } else if (o.status === "En préparation") {
+        const serveBtn = document.createElement("button");
+        serveBtn.type = "button";
+        serveBtn.className = "btn-primary btn-primary--serve btn-press";
+        serveBtn.setAttribute("aria-disabled", String(isBusy));
+        serveBtn.innerHTML = isBusy
+          ? `${spinnerSvg()}<span>Envoi…</span>`
+          : '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Marquer servi</span>';
+        serveBtn.addEventListener("click", () => updateOrderStatus(o.row, "Servi"));
+
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "btn-secondary btn-secondary--icon btn-press";
+        backBtn.setAttribute("aria-disabled", String(isBusy));
+        backBtn.setAttribute("aria-label", `Remettre ${parsed.title} Table ${o.table} en attente`);
+        backBtn.title = "Remettre en attente";
+        backBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>';
+        backBtn.addEventListener("click", () => updateOrderStatus(o.row, "En attente"));
+
+        actions.append(serveBtn, backBtn);
+      } else {
+        const reopenBtn = document.createElement("button");
+        reopenBtn.type = "button";
+        reopenBtn.className = "btn-secondary btn-press";
+        reopenBtn.style.width = "100%";
+        reopenBtn.setAttribute("aria-disabled", String(isBusy));
+        reopenBtn.innerHTML = isBusy
+          ? `${spinnerSvg()}<span>Envoi…</span>`
+          : '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg><span>Repasser en préparation</span>';
+        reopenBtn.addEventListener("click", () => updateOrderStatus(o.row, "En préparation"));
+        actions.appendChild(reopenBtn);
+      }
+
+      card.appendChild(actions);
+      frag.appendChild(card);
+    });
+
+    els.ticketsGrid.appendChild(frag);
+  }
+
+  function renderAll() {
+    renderKPIs();
+    renderPrepSummary();
+    renderTableStrip();
+    renderTickets();
+  }
+
+  function startTimers() {
+    stopTimers();
+    state.pollTimer = window.setInterval(() => {
+      if (!document.hidden && state.adminKey) fetchOrders();
+    }, POLL_MS);
+    state.clockTimer = window.setInterval(() => {
+      if (!document.hidden && state.orders.length > 0) {
+        renderKPIs();
+        renderTickets();
+      }
+    }, 15000);
+  }
+
+  function stopTimers() {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    if (state.clockTimer) clearInterval(state.clockTimer);
+    state.pollTimer = 0;
+    state.clockTimer = 0;
+  }
+
+  // Événements UI
+  document.querySelectorAll("[data-filter], .status-tab").forEach((el) => {
+    el.addEventListener("click", () => {
+      const next = el.dataset.filter || el.dataset.status;
+      if (!next) return;
+      state.statusFilter = next;
+      renderKPIs();
+      renderTickets();
+    });
+  });
+
+  els.clearDishBtn.addEventListener("click", () => {
+    state.dishFilter = "";
+    renderPrepSummary();
+    renderTickets();
+  });
+
+  els.searchInput.addEventListener("input", () => {
+    state.search = els.searchInput.value;
+    els.clearSearchBtn.classList.toggle("is-visible", state.search.length > 0);
+    renderTickets();
+  });
+
+  els.clearSearchBtn.addEventListener("click", () => {
+    els.searchInput.value = "";
+    state.search = "";
+    els.clearSearchBtn.classList.remove("is-visible");
+    els.searchInput.focus();
+    renderTickets();
+  });
+
+  els.soundBtn.addEventListener("click", () => {
+    state.soundOn = !state.soundOn;
+    updateSoundUi();
+    if (state.soundOn) {
+      playChime();
+      announce("Alerte sonore activée.");
+    } else {
+      announce("Alerte sonore désactivée.");
+    }
+  });
+
+  els.refreshBtn.addEventListener("click", () => {
+    fetchOrders({ manual: true });
+  });
+
+  els.logoutBtn.addEventListener("click", () => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    state.adminKey = "";
+    state.orders = [];
+    renderAll();
+    openAuthGate();
+  });
+
+  els.toggleVisBtn.addEventListener("click", () => {
+    const isPass = els.authKeyInput.type === "password";
+    els.authKeyInput.type = isPass ? "text" : "password";
+    els.toggleVisBtn.setAttribute("aria-pressed", String(isPass));
+    els.toggleVisBtn.setAttribute("aria-label", isPass ? "Masquer le code d'accès" : "Afficher le code d'accès");
+  });
+
+  els.authForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = els.authKeyInput.value.trim();
+    if (!raw) {
+      els.authError.textContent = "Saisis ton code d’accès administrateur.";
+      els.authKeyInput.setAttribute("aria-invalid", "true");
+      els.authKeyInput.focus();
+      return;
+    }
+    state.adminKey = raw;
+    sessionStorage.setItem(STORAGE_KEY, raw);
+    setAuthSubmitting(true);
+    const ok = await fetchOrders({ fromAuth: true });
+    setAuthSubmitting(false);
+    if (ok) {
+      els.authKeyInput.value = "";
+      startTimers();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    els.liveDot.classList.toggle("is-paused", document.hidden);
+    if (!document.hidden && state.adminKey) fetchOrders();
+  });
+
+  // Initialisation & nettoyage immédiat de ?k= dans l'URL
+  (async function init() {
+    updateSoundUi();
+    const url = new URL(location.href);
+    const paramKey = (url.searchParams.get("k") || "").trim();
+    if (paramKey) {
+      sessionStorage.setItem(STORAGE_KEY, paramKey);
+      url.searchParams.delete("k");
+      history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
+    }
+
+    const savedKey = (sessionStorage.getItem(STORAGE_KEY) || "").trim();
+    if (!savedKey) {
+      openAuthGate();
+      return;
+    }
+
+    state.adminKey = savedKey;
+    setShellInert(true);
+    els.authGate.hidden = true;
+    const ok = await fetchOrders({ fromAuth: true });
+    if (ok) startTimers();
+  })();
+})();
+</script>
+</body>
+</html>

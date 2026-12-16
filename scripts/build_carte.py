@@ -28,7 +28,9 @@ OUT_ASSETS_DIR = PROJECT_DIR / "assets"
 FONTS_CSS = PROJECT_DIR / "src" / "fonts.css"
 BACKUP_HTML = PROJECT_DIR / "backup-original.html"
 TEMPLATE_HTML = PROJECT_DIR / "src" / "template.html"
+CUISINE_TEMPLATE_HTML = PROJECT_DIR / "src" / "cuisine.template.html"
 OUT_HTML = PROJECT_DIR / "index.html"
+OUT_CUISINE_HTML = PROJECT_DIR / "cuisine.html"
 USER_OUT_HTML = Path("/home/daniel/Téléchargements/La Carte — Nourriture.html")
 CONTACT_SHEET = Path(
     "/home/daniel/.gemini/antigravity/brain/e4ba6868-c442-4743-9898-84ef8fab0e20/scratch/cutouts_v2_check.png"
@@ -318,10 +320,15 @@ def assemble_html(ratios: dict[str, float]) -> None:
     fonts_css = "\n".join(font_lines)
 
     asset_css_lines = []
+    decor_css_lines = []
     for _, key, _, _ in ASSETS:
         b64 = base64.b64encode((OUT_ASSETS_DIR / f"{key}.webp").read_bytes()).decode("ascii")
-        asset_css_lines.append(f".a-{key}{{background-image:url(data:image/webp;base64,{b64})}}")
+        rule = f".a-{key}{{background-image:url(data:image/webp;base64,{b64})}}"
+        asset_css_lines.append(rule)
+        if key in ("hibiscus", "plumeria"):
+            decor_css_lines.append(rule)
     assets_css = "\n".join(asset_css_lines)
+    decor_css = "\n".join(decor_css_lines)
 
     tpl = TEMPLATE_HTML.read_text(encoding="utf-8")
     html = (
@@ -335,6 +342,15 @@ def assemble_html(ratios: dict[str, float]) -> None:
     if USER_OUT_HTML.parent.exists():
         shutil.copy2(OUT_HTML, USER_OUT_HTML)
         print(f"Synced {USER_OUT_HTML}")
+
+    if CUISINE_TEMPLATE_HTML.exists():
+        cuisine_tpl = CUISINE_TEMPLATE_HTML.read_text(encoding="utf-8")
+        cuisine_html = (
+            cuisine_tpl.replace("/* __FONTS_CSS__ */", fonts_css)
+            .replace("/* __DECOR_ASSETS_CSS__ */", decor_css)
+        )
+        OUT_CUISINE_HTML.write_text(cuisine_html, encoding="utf-8")
+        print(f"Built {OUT_CUISINE_HTML} ({len(cuisine_html) / 1024:.1f} KB)")
 
 
 def main() -> None:

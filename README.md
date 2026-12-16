@@ -24,13 +24,16 @@ Carte interactive plein écran dédiée à un événement, conçue avec un rendu
   1. **Entrée obligatoire** pour démarrer le service (*Prénom et Nom* + sélection rapide du *N° de table*).
   2. **Cooldown de 15 minutes** avec compte à rebours en direct (`Dispo MM:SS`), puis choix groupé **Plat de résistance + Accompagnement** envoyés ensemble.
 - **Validation Google Sheets & Apps Script** : vérification tolérante aux fautes de frappe sur la liste officielle des invités (Damerau-Levenshtein + ordre libre), gestion anti-doublons (`LockService`), suivi temps réel en salle (`Commandes`) et totaux automatiques (`Cuisine`).
+- **Tableau de bord Cuisine Live (`cuisine.html`)** : interface Apple Liquid Glass protégée par clé administrateur, synchronisée toutes les 10 s avec l'onglet `Commandes` (cumul des plats à préparer, filtres par statut/table, chronomètre d'attente et passage en un clic de *En attente* → *En préparation* → *Servi*).
 
 ## Structure du projet
 
 ```text
-├── index.html                  # Version autonome prête pour GitHub Pages
+├── index.html                  # Carte menu autonome
+├── cuisine.html                # Tableau de bord Cuisine Live autonome (accès admin)
 ├── src/
 │   ├── template.html           # Source HTML / CSS / JS de la carte
+│   ├── cuisine.template.html   # Source HTML / CSS / JS du tableau de bord cuisine
 │   ├── fonts.css               # Polices WOFF2 embarquées
 │   └── decor/                  # Stickers tropicaux sources
 ├── assets/                     # Visuels WebP détourés et ratios (ratios.json)

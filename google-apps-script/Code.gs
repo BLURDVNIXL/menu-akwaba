@@ -24,6 +24,7 @@ const MENU_ACCOMPAGNEMENTS = [
   "Le riz d’or des îles (Riz safrané)",
   "Le riz d'or des îles (Riz safrané)"
 ];
+const VALID_STATUSES = ['En attente', 'En préparation', 'Servi'];
 
 function getAdminKey_() {
   const props = PropertiesService.getScriptProperties();
@@ -514,6 +515,35 @@ function resolveGuestSlot_(cmdSheet, canonicalGuest, matchingRecords, clientId, 
   };
 }
 
+function readOrders_(ss) {
+  const sheet = ss.getSheetByName('Commandes');
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 10).getValues();
+  const orders = [];
+  rows.forEach((r, idx) => {
+    const guest = String(r[2] || '').trim();
+    const dish = String(r[4] || '').trim();
+    if (!guest && !dish) return;
+    const ts = r[0];
+    const parsedTs = ts && typeof ts.getTime === 'function'
+      ? ts.getTime()
+      : (Date.parse(String(ts || '')) || 0);
+    const rawStatus = String(r[6] || '').trim();
+    orders.push({
+      row: idx + 2,
+      timestamp: parsedTs,
+      table: String(r[1] || '').trim(),
+      guest: guest,
+      step: String(r[3] || '').trim(),
+      dish: dish,
+      side: String(r[5] || '').trim(),
+      status: VALID_STATUSES.includes(rawStatus) ? rawStatus : 'En attente',
+      source: String(r[7] || '').trim() || 'INVITE'
+    });
+  });
+  return orders;
+}
+
 function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = params.action || 'config';
@@ -529,6 +559,19 @@ function doGet(e) {
       admin: true,
       config: cfg,
       guests: readGuests_(ss)
+    });
+  }
+
+  if (action === 'admin_orders') {
+    const k = String(params.k || '').trim();
+    const isAdmin = Boolean(k && k === getAdminKey_());
+    if (!isAdmin) return jsonOut_({ ok: false, admin: false, message: 'Accès non autorisé.' });
+    return jsonOut_({
+      ok: true,
+      admin: true,
+      serverTime: Date.now(),
+      config: cfg,
+      orders: readOrders_(ss)
     });
   }
 
@@ -587,6 +630,26 @@ function doPost(e) {
       const found = records.find(r => normStr_(r.display) === target);
       if (found) sheet.deleteRow(found.rowNum);
       return jsonOut_({ ok: true, guests: readGuests_(ss) });
+    }
+
+    if (action === 'admin_set_status') {
+      if (!isAdmin) return jsonOut_({ ok: false, message: 'Accès non autorisé.' });
+      const rowNum = Number(body.row);
+      const nextStatus = String(body.status || '').trim();
+      if (!Number.isInteger(rowNum) || rowNum < 2 || !VALID_STATUSES.includes(nextStatus)) {
+        return jsonOut_({ ok: false, message: 'Statut ou ligne invalide.' });
+      }
+      const sheet = ss.getSheetByName('Commandes');
+      if (!sheet || rowNum > sheet.getLastRow()) {
+        return jsonOut_({ ok: false, message: 'Commande introuvable.' });
+      }
+      sheet.getRange(rowNum, 7).setValue(nextStatus);
+      return jsonOut_({
+        ok: true,
+        row: rowNum,
+        status: nextStatus,
+        serverTime: Date.now()
+      });
     }
 
     if (action !== 'order') {
