@@ -20,9 +20,9 @@ Carte interactive plein écran dédiée à un événement, conçue avec un rendu
 - **Fichier autonome (`index.html`)** : 15 visuels WebP détourés (plats, garnitures et décorations tropicales) et les polices `Poppins` / `Baloo 2` embarqués directement en base64.
 - **Navigation fluide & gestuelle** : défilement avec parallaxe et transitions `clip-path`, navigation par flèches, onglets par catégorie, pastilles cliquables, clavier et glissement tactile avec détection de vélocité.
 - **Interface Apple Liquid Glass** : matériaux translucides (`backdrop-filter: blur + saturate`), reflets spéculaires, feuilles modales adaptatives (centrée sur desktop, tiroir glissable 1:1 vers le bas sur mobile), respect de `prefers-reduced-motion`, `prefers-reduced-transparency` et WCAG 2.2.
-- **Commandes storyboardées en 2 étapes** :
-  1. **Entrée obligatoire** pour démarrer le service (*Prénom et Nom* + sélection rapide du *N° de table*).
-  2. **Cooldown de 15 minutes** avec compte à rebours en direct (`Dispo MM:SS`), puis choix groupé **Plat de résistance + Accompagnement** envoyés ensemble.
+- **Commandes libres & rythme maîtrisé** :
+  - Choix direct d’une **Entrée** ou d’un duo **Plat de résistance + Accompagnement** (*Prénom et Nom* + sélection rapide du *N° de table*).
+  - **Cooldown de 15 minutes** par invité entre deux commandes avec compte à rebours en direct (`Dispo MM:SS`).
 - **Validation Google Sheets & Apps Script** : vérification tolérante aux fautes de frappe sur la liste officielle des invités (Damerau-Levenshtein + ordre libre), gestion anti-doublons (`LockService`), suivi temps réel en salle (`Commandes`) et totaux automatiques (`Cuisine`).
 - **Tableau de bord Cuisine Live (`cuisine.html`)** : interface Apple Liquid Glass protégée par clé administrateur, synchronisée toutes les 10 s avec l'onglet `Commandes` (cumul des plats à préparer, filtres par statut/table, chronomètre d'attente et passage en un clic de *En attente* → *En préparation* → *Servi*).
 

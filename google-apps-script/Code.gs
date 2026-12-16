@@ -727,13 +727,6 @@ function doPost(e) {
       }
       slotId = slotRes.slot.slotId;
 
-      if (step === 2 && !slotRes.slot.hasEntree) {
-        return jsonOut_({
-          ok: false,
-          code: 'NEED_ENTREE',
-          message: "Essayez de commencer par l'entrée d'abord."
-        });
-      }
       if (cooldownMs > 0 && slotRes.slot.lastOrderAt > 0) {
         const elapsed = Date.now() - slotRes.slot.lastOrderAt;
         if (elapsed < cooldownMs) {
@@ -747,7 +740,7 @@ function doPost(e) {
       }
     }
 
-    const stepLabel = step === 1 ? '1 - Entrée' : '2 - Plat + Accompagnement';
+    const stepLabel = step === 1 ? 'Entrée' : 'Plat + Accompagnement';
     cmdSheet.appendRow([
       new Date(),
       table,

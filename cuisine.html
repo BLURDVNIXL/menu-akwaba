@@ -1773,7 +1773,7 @@ a{color:inherit;text-decoration:none}
       tBadge.textContent = formatTableLabel(o.table);
       const stepEl = document.createElement("span");
       stepEl.className = "ticket-step";
-      stepEl.textContent = o.step.includes("1") ? "Étape 1 · Entrée" : "Étape 2 · Plat";
+      stepEl.textContent = (norm(o.step).includes("entree") || o.step.includes("1")) ? "Entrée" : "Plat + Accomp.";
       tGroup.append(tBadge, stepEl);
 
       const waitBadge = document.createElement("span");

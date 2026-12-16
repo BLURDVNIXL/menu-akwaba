@@ -680,9 +680,9 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
       <div class="sheet-grab" aria-hidden="true"></div>
       <div class="sheet-hd">
         <div class="sheet-hd-text">
-          <div class="sheet-k" id="orderKicker">Étape 1 sur 2</div>
+          <div class="sheet-k" id="orderKicker">La Carte · Commande</div>
           <h3 id="orderTitle">Jardin des tropiques</h3>
-          <p id="orderSub">Entrée obligatoire pour démarrer le service</p>
+          <p id="orderSub">Servi à votre table</p>
         </div>
         <div class="sheet-hd-flowers" aria-hidden="true">
           <i class="f1 a-hibiscus"></i>
@@ -932,16 +932,9 @@ function syncCoolTimer(){
 function updateCmdUI(){
   const now=Date.now(),remSec=Math.max(0,Math.ceil((state.cooldownUntil-now)/1000));
   const coolActive=remSec>0&&!isAdmin&&srvCfg.cooldownActif;
-  const needEntree=!state.entreeDone&&!isAdmin&&SL[cur].c!==0;
   cmdBtn.classList.toggle('is-cool',coolActive);
-  cmdBtn.classList.toggle('is-locked',!coolActive&&needEntree);
-  if(coolActive){
-    cmdLabel.textContent=`Dispo ${fmtSec(remSec)}`;
-  }else if(needEntree){
-    cmdLabel.textContent='Entrée d’abord';
-  }else{
-    cmdLabel.textContent='Commander';
-  }
+  cmdBtn.classList.remove('is-locked');
+  cmdLabel.textContent=coolActive?`Dispo ${fmtSec(remSec)}`:'Commander';
   syncCoolTimer();
 }
 
@@ -1207,11 +1200,6 @@ function openOrderSheet(){
     return;
   }
   const slide=SL[cur];
-  if(!isAdmin&&!state.entreeDone&&slide.c!==0){
-    showToast('Essayez de commencer par l’entrée d’abord');
-    go(0,cur>0?-1:1);
-    return;
-  }
   const step=(slide.c===0)?1:2;
   orderCtx={
     step,
@@ -1223,12 +1211,12 @@ function openOrderSheet(){
   orderCard.style.setProperty('--sheet-ac',slide.ac);
   clearFieldErr('guest');clearFieldErr('table');clearFieldErr('pair');hideChooseGuest();
   if(step===1){
-    orderKicker.textContent='Étape 1 · Entrée obligatoire';
+    orderKicker.textContent='Entrée · Fraîcheur des tropiques';
     orderTitle.textContent=SL[0].t;
-    orderSub.textContent='Servis avant le plat et son accompagnement';
+    orderSub.textContent='Servi frais à votre table';
     pairBlock.style.display='none';
   }else{
-    orderKicker.textContent='Étape 2 · Plat + Accompagnement';
+    orderKicker.textContent='Plat + Accompagnement';
     orderTitle.textContent=slide.t;
     orderSub.textContent='Envoyés ensemble chauds à votre table';
     pairBlock.style.display='grid';
