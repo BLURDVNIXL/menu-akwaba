@@ -92,6 +92,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
 .uline{position:absolute;left:0;bottom:calc(var(--n)*-2);height:2px;background:#fff;border-radius:2px;width:0;transform:translateX(0)}
 
 .acct{margin-left:auto;display:flex;align-items:center;gap:calc(var(--n)*10)}
+.acct[hidden]{display:none !important}
 .cmd-pill{
   position:relative;
   display:inline-flex;
@@ -578,6 +579,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
   .ui{--n:1px}
   .frame{--spread:.60;--corner-spread:.54;--hy:368;--ty:595}
   .nav{left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));height:44px}
+  .nav.no-acct{justify-content:center}
   .logo{font-size:clamp(24px,6.5vw,32px)}
   .acct{gap:8px}
   .cmd-pill{min-height:40px;padding-inline-start:13px;padding-inline-end:12px;font-size:13px;gap:6px}
@@ -930,10 +932,10 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
 <body>
 <div class="stage" id="stage" aria-live="polite"></div>
 <div class="ui" id="uiRoot">
-  <header class="nav">
+  <header class="nav no-acct">
     <button type="button" class="logo rv sh-t btn-press" id="logoBtn" aria-label="La Carte — Retour à l’entrée">La Carte</button>
     <nav class="tabs rv sh-t" id="tabs" aria-label="Catégories"><span class="uline" id="uline"></span></nav>
-    <div class="acct rv sh-t">
+    <div class="acct rv sh-t" hidden>
       <button type="button" class="adm-pill glass btn-press" id="adminBtn" aria-haspopup="dialog" aria-controls="adminModal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Admin</span>
@@ -1108,6 +1110,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.94)
  * Laissez vide ("") pour tester en mode démo local, ou collez l'URL /exec :
  * ========================================================================= */
 const API_URL = "https://script.google.com/macros/s/AKfycbw6fLvZyTu9s5MfAAhUfZHO4zez7cMPeuanHRTK4Lt7uxNVo2pkEsNnr9fwiJruoVnK/exec";
+const ORDERING_ENABLED = false;
 
 const AR={"entree":0.7927,"poulet":0.6485,"poisson":0.6183,"attieke":0.6803,"alloco":0.7632,"fritte":0.6396,"riz":0.7618,"tomato":0.9062,"salade":0.9219,"oignon":0.8656,"boule":0.8187,"morceau":1.0159,"une":1.0127,"hibiscus":0.8938,"plumeria":0.9625,"caiman":1.3235};
 const CAT=[
@@ -1237,6 +1240,7 @@ function syncCoolTimer(){
   else if(!need&&coolTimer){clearInterval(coolTimer);coolTimer=0;}
 }
 function updateCmdUI(){
+  if(!ORDERING_ENABLED)return;
   const now=Date.now(),remSec=Math.max(0,Math.ceil((state.cooldownUntil-now)/1000));
   const coolActive=remSec>0&&!isAdmin&&srvCfg.cooldownActif;
   cmdBtn.classList.toggle('is-cool',coolActive);
@@ -1500,6 +1504,7 @@ function showChooseGuest(candidates,title){
 }
 
 function openOrderSheet(){
+  if(!ORDERING_ENABLED)return;
   const now=Date.now(),remSec=Math.max(0,Math.ceil((state.cooldownUntil-now)/1000));
   if(!isAdmin&&srvCfg.cooldownActif&&remSec>0){
     const mins=Math.floor(remSec/60),secs=remSec%60;
@@ -1696,7 +1701,7 @@ admToggleCool.onclick=()=>adminPost('admin_update_config',{config:{cooldownActif
 admGuestForm.addEventListener('submit',e=>{e.preventDefault();const n=admNewGuest.value.trim();if(n.length>=2){admNewGuest.value='';adminPost('admin_add_guest',{name:n})}});
 admSearch.addEventListener('input',syncAdminUI);
 
-adminBtn.onclick=()=>{syncAdminUI();openSheet(adminModal,adminBtn,admTables)};
+adminBtn.onclick=()=>{if(!ORDERING_ENABLED)return;syncAdminUI();openSheet(adminModal,adminBtn,admTables)};
 document.getElementById('closeOrder').onclick=()=>closeSheet(orderModal);
 document.getElementById('closeAdmin').onclick=()=>closeSheet(adminModal);
 orderModal.addEventListener('click',e=>{if(e.target===orderModal)closeSheet(orderModal)});
@@ -1704,11 +1709,12 @@ adminModal.addEventListener('click',e=>{if(e.target===adminModal)closeSheet(admi
 bindSheetGestures(orderModal,document.getElementById('orderDrag'));
 bindSheetGestures(adminModal,document.getElementById('adminDrag'));
 
-cmdBtn.onclick=openOrderSheet;
+cmdBtn.onclick=()=>{if(ORDERING_ENABLED)openOrderSheet()};
 document.getElementById('logoBtn').onclick=()=>{user();go(0)};
 
 /* Fetch server config & silent admin check */
 (async function initBackend(){
+  if(!ORDERING_ENABLED)return;
   if(!API_URL){
     if(adminToken==='admin'){isAdmin=true;adminBtn.classList.add('show');updateCmdUI();}
     return;
